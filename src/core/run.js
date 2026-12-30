@@ -35,6 +35,10 @@ function create(free = false) {
     previous: null,
     impact: 0,
     slip: 0,
+    slide: 0,
+    slipAngle: 0,
+    drifting: false,
+    skid: 0,
     lastEdge: null,
     cops: [car(6, 2), car(34, 2)],
     history: counts(),
@@ -71,7 +75,7 @@ function steer(s, d) {
   } else s.queued = d;
 }
 function boost(s) {
-  if (s.status === 'playing' && s.charge >= 0.999) {
+  if (s.status === 'playing' && !s.brake && s.charge >= 0.999) {
     s.boost = 0.85;
     s.charge = 0;
     s.events.push('boost');
@@ -250,7 +254,7 @@ function tick(s, dt) {
   for (const c of s.cops) wheels(c, c.previous);
   // Subtle low-speed rear steering, neutral at highway speed.
   s.rearAngle = -0.12 * s.frontAngle * Math.max(0, 1 - s.speed / 144);
-  wheels(s.p, s.previous, s.frontAngle, s.rearAngle);
+  wheels(s.p, s.previous, s.frontAngle, s.rearAngle, s.free && s.brake);
   s.wheel = (s.p.spin[0] + s.p.spin[1]) * 0.5;
   follow(s, dt);
 }

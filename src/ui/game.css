@@ -354,3 +354,23 @@ progress {
     font-size: 10px;
   }
 }
+
+#drift {
+  position: absolute;
+  left: 50%;
+  bottom: 17%;
+  transform: translateX(-50%) skew(-9deg);
+  padding: 7px 16px;
+  color: #ffbd69;
+  background: #081427ec;
+  border-left: 4px solid var(--orange);
+  letter-spacing: .12em;
+  font: italic 900 clamp(12px, 1.3vw, 20px) system-ui;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#brake:active { color: #081427; background: var(--orange); }
+@media (pointer: coarse), (max-width: 780px) {
+  #drift { bottom: max(122px, 18%); }
+  #touch #brake { font-size: 11px; padding: 4px; }
+}

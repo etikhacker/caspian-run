@@ -122,9 +122,12 @@ internal sealed class GameWindow : Form
         if (ok != "true") throw new Exception("Free driving test failed");
         using (var png = File.Create("drive.png"))
             await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, png);
-        await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD'}))");
-        await Task.Delay(420);
-        await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD'}))");
+        await core.ExecuteScriptAsync("for(const code of ['KeyD','Space'])window.dispatchEvent(new KeyboardEvent('keydown',{code}))");
+        await Task.Delay(360);
+        string drift = await core.ExecuteScriptAsync("document.querySelector('#drift').textContent");
+        File.WriteAllText("drift.json", drift);
+        if (!drift.Contains("DRIFT")) throw new Exception("Drift test failed: " + drift);
+        await core.ExecuteScriptAsync("for(const code of ['KeyD','Space'])window.dispatchEvent(new KeyboardEvent('keyup',{code}))");
         using (var png = File.Create("corner.png"))
             await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, png);
         await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))");

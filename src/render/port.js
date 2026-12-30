@@ -1,6 +1,24 @@
 import { Batch } from './geometry.js';
 import { nodes, position } from '../core/roads.js';
 
+import blocks from './blocks.js';
+
+// Indexed ring pairs share an identical topology, including tapered walls.
+export function building(parts) {
+  const m = new Batch();
+  for (const [vertices, tint, flag] of parts) {
+    const v = vertices.map((p) => p.map((a) => a / 1000));
+    const n = v.length / 2;
+    m.polygon(v.slice(0, n).reverse(), tint, flag);
+    m.polygon(v.slice(n), tint, flag);
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      m.polygon([v[i], v[j], v[j + n], v[i + n]], tint, flag);
+    }
+  }
+  return m;
+}
+
 export function harbor() {
   const m = new Batch(),
     b = m.box.bind(m),
@@ -8,6 +26,8 @@ export function harbor() {
   let seed = 71;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   m.lamps = [];
+  m.buildings = Object.fromEntries(Object.entries(blocks).map(([name, parts]) =>
+    [name, { mesh: building(parts), instances: [] }]));
   for (const [x, width] of [
     [59, 115],
     [148, 41],
@@ -70,21 +90,17 @@ export function harbor() {
     const a = x + 12.5,
       c = z + 9.5;
     b(a, 0.11, c, 16.7, 0.32, 10.7, '435268');
-    if (n.id >= 28) {
-      // South quay: offices above a glass podium, with alternating setbacks.
-      const h = 8 + Math.floor(rand() * 10),
-        trim = n.id % 2 ? '66d8ed' : 'ffaa62';
-      b(a, 1.72, c, 14, 3, 8, '213654');
-      b(a, 3.24, c, 14.3, 0.14, 8.24, trim, 1);
-      b(a, h / 2 + 3.4, c, 11, h, 7, '1a304b');
-      for (let y = 4; y < h + 3; y += 1.65) {
-        for (const side of [-1, 1]) {
-          b(a + side * 5.52, y, c, 0.06, 0.32, 5.8, '5790b5', 1);
-          b(a, y, c + side * 3.52, 9, 0.32, 0.06, rand() > 0.6 ? trim : '467591', 1);
-        }
-      }
-      b(a, h + 3.43, c, 11.3, 0.21, 7.4, '3d6684');
-    } else if (rand() < 0.49) {
+    const design = [
+      'signal', 'terrace', '', 'refinery', '', '',
+      'terrace', '', 'signal', '', '', 'terrace',
+      '', 'refinery', '', 'terrace', '', 'signal',
+      'refinery', '', 'terrace', '', '', '',
+      'terrace', 'signal', '', 'refinery', '', 'terrace',
+      '', 'terrace', 'refinery', 'signal', '', '',
+    ][Math.floor(n.id / 7) * 6 + n.id % 7];
+    if (design) {
+      m.buildings[design].instances.push(a, 0, c, n.id % 2 ? Math.PI : 0);
+    } else if (rand() < 0.42 && n.id !== 14) {
       const paints = ['176584', 'a94b3b', '176058', 'ad7036', '494781'];
       for (let i = -1; i <= 1; i++)
         for (const k of [-1, 1]) {
@@ -100,9 +116,27 @@ export function harbor() {
     } else {
       const h = 3.2 + rand() * 3;
       b(a, 0.27 + h / 2, c, 14, h, 8, '324159');
-      b(a, h + 0.38, c, 14.47, 0.24, 8.52, '516482');
-      for (let j = -5; j <= 5; j += 2) b(a + j, h + 0.56, c, 0.14, 0.16, 8.42, '708097');
-      b(a + 2, h + 0.87, c, 2.3, 0.8, 2.4, '24334c');
+      // Pitched sheet-metal roofing with exposed trusses and gable end panels.
+      const eave = h + 0.27;
+      for (const k of [-1, 1]) {
+        const edge = c + k * 4.38;
+        // Displace ridge vertices so the corrugation casts actual shadows.
+        const sheet = (i, ridge) => [
+          a - 7.4 + 14.8 * i / 80,
+          eave + (ridge ? 1.84 : 0) + (i % 2) * 0.052,
+          ridge ? c : edge,
+        ];
+        for (let i = 0; i < 80; i++)
+          m.polygon([sheet(i, false), sheet(i+1, false), sheet(i+1, true), sheet(i, true)], '405879', 11);
+        const end = a + k * 7;
+        m.polygon([[end,eave,c-4], [end,eave,c+4], [end,eave+1.84,c]], '263952', 11);
+        for (let j=-7; j<=7; j+=2)
+          m.beam([a+j,eave,edge], [a+j,eave+1.86,c], 0.13, '8695a8');
+        b(end+k*.03,eave+.6,c,.07,.34,2.65,'ffbe68',1);
+        for (let j=-6; j<=6; j+=2)
+          b(a+j, h/2+.27, c+k*4.1,.16,h,.22,'5f7591',11);
+      }
+      b(a, eave + 1.88, c, 14.9, 0.2, 0.28, '6c87a4');
       for (const k of [-1, 1]) {
         for (let j = -5; j <= 5; j += 2)
           b(a + j, h - 0.44, c + 4.02 * k, 1.43, 0.49, 0.05, rand() > 0.3 ? '8ceefa' : 'feac60', 1);

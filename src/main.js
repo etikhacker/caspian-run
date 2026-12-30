@@ -17,6 +17,12 @@ let mode = 'cover',
 try {
   best = Number(localStorage.getItem('caspian-3d-best')) || 0;
 } catch {}
+const brakeKeys = new Set();
+function handbrake(key, pressed) {
+  if (pressed) brakeKeys.add(key);
+  else brakeKeys.delete(key);
+  run.brake = brakeKeys.size > 0;
+}
 function visibility(playing) {
   $('screen').hidden = playing;
   $('drive').hidden = playing || mode === 'pause';
@@ -37,6 +43,7 @@ function overlay(state) {
   if (mode !== 'play') return;
   mode = state;
   audio.stop();
+  brakeKeys.clear();
   run.brake = false;
   run.input.fill(false);
   visibility(false);
@@ -52,7 +59,7 @@ function overlay(state) {
   $('bottom').textContent = paused ? 'HOLD' : won ? 'DONE' : 'OVER';
   $('copy').textContent = paused
     ? free
-      ? 'Hold W to accelerate. Steer with A and D. Slow down before turning, or hold B to slide.'
+      ? 'At speed, hold W and steer with A or D. Tap Space to slide, then release and straighten out.'
       : 'Tap a turn before the junction. Boost to push patrols aside. Deliveries refill your nitro.'
     : won
       ? 'Five drops in ' + run.elapsed.toFixed(1) + 's. Personal best: ' + best.toFixed(1) + 's.'
@@ -85,10 +92,10 @@ $('drive').onclick = () => {
   $('drive').textContent = free ? 'Drive: Free' : 'Drive: Assisted';
   $('help').innerHTML =
     (free
-      ? 'W / S &middot; Gas / Reverse &nbsp; A / D &middot; Steer &nbsp; B &middot; Drift'
-      : 'WASD / Arrows &middot; Queue turn &nbsp; B &middot; Brake') +
-    '<br>Space &middot; Boost &nbsp; C &middot; Camera &nbsp; P &middot; Pause';
-  $('brake').textContent = free ? 'Drift' : 'Brake';
+      ? 'W / S &middot; Gas / Reverse &nbsp; A / D &middot; Steer &nbsp; Space / B &middot; Handbrake'
+      : 'WASD / Arrows &middot; Queue turn &nbsp; Space / B &middot; Brake') +
+    '<br>Shift &middot; Boost &nbsp; C &middot; Camera &nbsp; P &middot; Pause';
+  $('brake').textContent = free ? 'Handbrake' : 'Brake';
   $('drive').blur();
 };
 $('pause').onclick = () => overlay('pause');
@@ -122,12 +129,12 @@ addEventListener('keydown', (e) => {
     if (k === 'Enter' || k === 'Space') start();
   } else if (k in arrows) turn(arrows[k]);
   else if (k === 'KeyC') camera();
-  else if (k === 'KeyB') run.brake = true;
-  else if (k === 'Space') boost(run);
+  else if (k === 'KeyB' || k === 'Space') handbrake(k, true);
+  else if (k === 'ShiftLeft' || k === 'ShiftRight') boost(run);
 });
 addEventListener('keyup', (e) => {
   if (e.code in arrows) run.input[arrows[e.code]] = false;
-  if (e.code === 'KeyB') run.brake = false;
+  if (e.code === 'KeyB' || e.code === 'Space') handbrake(e.code, false);
 });
 addEventListener('blur', () => overlay('pause'));
 document.addEventListener('visibilitychange', () => {
@@ -151,9 +158,9 @@ $('boost').onpointerdown = (e) => {
 $('brake').onpointerdown = (e) => {
   e.preventDefault();
   e.target.setPointerCapture(e.pointerId);
-  run.brake = true;
+  handbrake(e.pointerId, true);
 };
-$('brake').onlostpointercapture = () => (run.brake = false);
+$('brake').onlostpointercapture = (e) => handbrake(e.pointerId, false);
 $('cam').addEventListener('click', () => $('cam').blur());
 function loop(now) {
   const delta = Math.max(0, Math.min((now - previous) / 1000, 0.1));
@@ -166,7 +173,7 @@ function loop(now) {
       accumulator -= 1 / 120;
     }
     for (const event of run.events.splice(0)) audio.event(event);
-    audio.update(run.speed);
+    audio.update(run.speed, run.skid);
     drawHud(run, chase);
     if (run.status !== 'playing') overlay(run.status);
   }

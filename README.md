@@ -1,8 +1,8 @@
 # Caspian Run
 
-**Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.3.2**
+**Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.4.0**
 
-**[Download CaspianRun.exe for Windows x64](https://github.com/etikhacker/caspian-run/releases/download/v0.3.2/CaspianRun.exe)** · [Play in your browser](https://caspian-run.vercel.app/) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.3.2)
+**[Download CaspianRun.exe for Windows x64 (v0.3.2)](https://github.com/etikhacker/caspian-run/releases/download/v0.3.2/CaspianRun.exe)** · [Play in your browser](https://caspian-run.vercel.app/) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.3.2)
 
 Double-click `CaspianRun.exe` to play. No Node.js or build steps are needed. Requires Microsoft Edge WebView2 Runtime and WebGL 2. This build is unsigned, so Windows may show a warning.
 
@@ -31,12 +31,14 @@ Hold **W** to reach the first diamond. Follow the amber route on the north-up ra
 | Start, resume or retry | Enter |
 | Accelerate / brake and reverse | W / S or up / down |
 | Steer left / right | A / D or left / right |
-| Handbrake drift | Hold B while steering |
+| Handbrake drift | Space or B while steering |
 | Switch camera | C or Camera |
-| Boost to shove a patrol aside | Space |
+| Boost to shove a patrol aside | Shift |
 | Pause or resume | P or Escape |
 
-**Drive: Free** is the default. Steering stays relative to the car in both cameras. For assisted driving, click the drive selector before starting. The coupe will accelerate automatically. Tap a direction before a junction to queue your turn, relative to the car in chase view and to the map overhead. Hold B to brake.
+**Drive: Free** is the default. Steering stays relative to the car in both cameras. For assisted driving, click the drive selector before starting. The coupe will accelerate automatically. Tap a direction before a junction to queue your turn, relative to the car in chase view and to the map overhead. Hold Space or B to brake in assisted mode.
+
+**Drift a corner in Free mode.** Approach at 55-75 km/h. About two car lengths before the intersection, hold W and steer with A or D, then hold Space for about 0.4 seconds. Release Space first, straighten the steering, and countersteer briefly if needed. The orange readout measures the angle between the car and its direction of travel. Applying the handbrake in a straight line locks the rear wheels and stops the car.
 
 Touch buttons are provided for mobile devices. Landscape is recommended. Nitro takes five seconds to recharge and each drop refills it immediately. Three damaging collisions end the run. Nitro and the short damage cooldown prevent hull damage, but cars still make physical contact. A third unit tries to guard the delivery zone after your third drop. Your fastest finish stays on this device.
 
@@ -78,11 +80,14 @@ Open [CaspianGT.blend](assets/CaspianGT.blend) in Blender to inspect the body pa
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python tools/build_car.py
+blender -b --factory-startup --python-exit-code 1 --python tools/build_port.py
 npm test
 npm run build
 ```
 
 Blender 5.3.1 was used for authoring. Only the last two commands are needed to test and build. The static output in `dist/` can be hosted at a domain root or a subdirectory. The editable Blender file and documentation images stay out of the browser build.
+
+The port script generates three editable Blender files in `desktop/out/build/` and the runtime mesh data in `src/render/blocks.js`. Each mesh is instanced across the harbor. Corrugated warehouse roofs use displaced geometry. Facade materials use procedural normal maps and illuminated window grids.
 
 ## Prototype scope
 

@@ -30,6 +30,11 @@ export function drawHud(run, chase) {
   $('score').textContent = run.score + '/5';
   $('hp').textContent = '◆'.repeat(run.hp) + '◇'.repeat(3 - run.hp);
   $('speed').textContent = Math.round(run.speed * 0.45);
+  const drift = $('drift');
+  drift.hidden = !(run.brake || run.drifting);
+  drift.textContent = run.drifting
+    ? 'DRIFT  ' + Math.round(Math.abs(run.slipAngle) * 180 / Math.PI) + '\u00b0'
+    : run.free ? 'HANDBRAKE' : 'BRAKE';
   $('charge').value = run.charge;
   $('notice').textContent =
     run.noteTime > 0 ? run.notice : run.elapsed < 3 ? 'FOLLOW THE AMBER ROUTE' : '';

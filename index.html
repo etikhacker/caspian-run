@@ -21,8 +21,8 @@
         </p>
         <button id="go" disabled>Loading</button>
         <p id="help">
-          W / S &middot; Gas / Reverse &nbsp; A / D &middot; Steer &nbsp; B &middot; Drift<br />
-          Space &middot; Boost &nbsp; C &middot; Camera &nbsp; P &middot; Pause
+          W / S &middot; Gas / Reverse &nbsp; A / D &middot; Steer &nbsp; Space / B &middot; Handbrake<br />
+          Shift &middot; Boost &nbsp; C &middot; Camera &nbsp; P &middot; Pause
         </p>
       </section>
       <section id="hud" hidden>
@@ -40,6 +40,7 @@
           ></canvas>
           <div class="legend"><span>You</span> <b>◆ Drop</b> <i>● Patrol</i></div>
         </aside>
+        <div id="drift" hidden></div>
         <div class="telemetry">
           <div><strong id="speed">0</strong> KM/H</div>
           <label for="charge">NITRO</label> <progress id="charge" max="1" value="1"></progress>
@@ -53,7 +54,7 @@
             ><button data-dir="1" aria-label="Down">↓</button
             ><button data-dir="0" aria-label="Right">→</button>
           </div>
-          <div><button id="brake">Drift</button><button id="boost">Boost</button></div>
+          <div><button id="brake">Handbrake</button><button id="boost">Boost</button></div>
         </div>
       </section>
       <nav>

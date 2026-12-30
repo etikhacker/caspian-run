@@ -139,6 +139,16 @@ void main(){
     rough=mix(.61,.18,wet);
     albedo*=mix(.86,.37,wet);
   }
+  vec2 facade = vec2(abs(n.x) > abs(n.z) ? q.y : q.x, world.y);
+  if(kind==11){
+    vec4 grain=texture(asphaltMap,facade*.21);
+    vec3 tangent=normalize(vec3(n.z,0.,-n.x)+vec3(.001,0.,0.));
+    n=normalize(n+.16*((grain.r-.5)*tangent+vec3(0.,grain.g-.5,0.)));
+    rough=.34+.39*grain.a;
+    metal=.29;
+    albedo*=.72+.45*grain.a;
+  }
+  if(kind==12){rough=.13;metal=.67;}
   if(kind==3){metal=.46;rough=.228;}
   if(kind==4){metal=.69;rough=.125;}
   if(kind==8){metal=.62;rough=.34;}
@@ -153,7 +163,21 @@ void main(){
     lit+=clearcoat*(kind==4?1.26:.82);
     if(kind==3)lit+=albedo*.36;
   }
+  if(kind==12){
+    // Transoms, aluminum mullions and individual occupied rooms.
+    vec2 uv=facade*vec2(.81,1.0/2.1);
+    vec2 cell=floor(uv);
+    float noise=fract(sin(dot(cell,vec2(17.17,73.31)))*1951.32);
+    vec2 frame=abs(fract(uv)-.5);
+    vec2 fade=max(fwidth(uv),vec2(.01));
+    vec2 pane=1.-smoothstep(vec2(.46,.43)-fade,vec2(.46,.43)+fade,frame);
+    vec3 windows=sky*(.32+fres)+vec3(.012,.047,.08);
+    windows+=mix(vec3(.11,.41,.55),vec3(.96,.46,.15),step(.86,noise))
+      *step(.66,noise)*(.62+.3*cos(uv.y*48.));
+    lit=mix(lit*.4,windows,pane.x*pane.y);
+  }
   if(kind==1)lit=albedo*2.5;
+  if(kind==10)lit=vec3(.003,.004,.008);
   if(kind==9)lit+=albedo*.95;
   if(kind==5||kind==6)lit=albedo*(1.65+sin(time*15.+float(kind)*3.14)*1.5);
   if(kind==2){

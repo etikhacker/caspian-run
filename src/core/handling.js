@@ -16,7 +16,7 @@ export function turnCar(s, forward, dt) {
   s.frontAngle = lock * rack;
   // Bicycle-model curvature at low speed, bounded yaw at speed. Reverse changes sign.
   const demand = (forward * Math.tan(s.frontAngle)) / wheelbase;
-  const limit = s.brake ? 4.1 : 2.94;
+  const limit = 2.94 + s.slide * 0.44;
   s.yawRate = approach(s.yawRate, limit * Math.tanh(demand / limit), dt, s.brake ? 0.054 : 0.033);
   s.p.heading += s.yawRate * dt;
 }
@@ -25,7 +25,7 @@ export function turnCar(s, forward, dt) {
 // driver's steering reference with the camera, especially during a slide.
 export function follow(s, dt) {
   const p = s.p;
-  const difference = p.heading - s.cameraYaw;
+  const difference = p.heading + clamp(s.slipAngle, 0.7) * s.slide * 0.58 - s.cameraYaw;
   s.cameraYaw += approach(0, Math.atan2(Math.sin(difference), Math.cos(difference)), dt, 0.105);
   const fx = Math.cos(s.cameraYaw),
     fz = Math.sin(s.cameraYaw);

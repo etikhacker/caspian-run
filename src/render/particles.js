@@ -31,27 +31,36 @@ export class Exhaust {
     const dt = Math.min(0.075, Math.max(0, clock - this.last));
     this.last = clock;
     const hot = s.boost > 0,
-      drift = s.slip > 0.14,
+      drift = s.skid > 0,
       hit = s.impact > 0;
+    if (this.run !== s) {
+      this.run = s;
+      for (const p of this.slots) p.life = 0;
+      this.pairs = 0;
+    }
     if (!cover && dt > 0 && (hot || drift || hit)) {
+      this.pairs += dt * (hit ? 240 : 100);
+      const pairs = Math.floor(this.pairs);
+      this.pairs -= pairs;
       const a = s.p.heading,
         fx = Math.cos(a),
         fz = Math.sin(a);
-      for (let i = 0; i < (hit ? 10 : 4); i++) {
-        const side = i % 2 === 0 ? 0.68 : -0.68;
+      for (let i = 0; i < 2 * pairs; i++) {
+        const axle = drift ? 1.46 : 2.24;
+        const side = (i % 2 === 0 ? 1 : -1) * (drift ? 0.94 : 0.68);
         const v = hit ? 7 : hot ? 10 : 2,
-          life = (hot ? 0.23 : 0.53) * (0.67 + 0.65 * Math.random());
+          life = (hot ? 0.23 : 0.76) * (0.67 + 0.65 * Math.random());
         Object.assign(this.slots[this.index++ % 160], {
-          x: x - 2.24 * fx - side * fz,
+          x: x - axle * fx - side * fz,
           y: 0.29,
-          z: z - 2.24 * fz + side * fx,
+          z: z - axle * fz + side * fx,
           life,
           total: life,
           vx: -fx * v + (Math.random() - 0.5) * (hit ? 12 : 2),
           vy: Math.random() * (hit ? 6 : 1.65),
           vz: -fz * v + (Math.random() - 0.5) * (hit ? 12 : 2),
-          color: hit ? [1, 0.38, 0.04] : hot ? [0.06, 0.68, 1] : [0.44, 0.54, 0.65],
-          size: hit ? 0.065 : hot ? 0.23 : 0.56,
+          color: hit ? [1, 0.38, 0.04] : hot ? [0.06, 0.68, 1] : [0.13, 0.16, 0.21],
+          size: hit ? 0.065 : hot ? 0.23 : 0.58 + s.skid * 0.54,
         });
       }
     }

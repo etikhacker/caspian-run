@@ -11,6 +11,7 @@ import {
   postFragment,
 } from './shaders.js';
 import { minus, cross, unit, vehicle, beacon, lamp, waves } from './geometry.js';
+import { Skids } from './skids.js';
 import { harbor } from './port.js';
 import { nodes, position } from '../core/roads.js';
 
@@ -85,8 +86,10 @@ export function createScene(canvas) {
   function upload(batch, instances) {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(batch.data), gl.STATIC_DRAW);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    const dynamic = batch instanceof Skids;
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(batch.data), dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
     [3, 3, 3, 1].forEach((size, i) => {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, size, gl.FLOAT, false, 40, i * 12);
@@ -110,11 +113,20 @@ export function createScene(canvas) {
       gl.uniform1i(u('instanced'), instances ? 1 : 0);
       gl.bindVertexArray(vao);
       if (instances) gl.drawArraysInstanced(gl.TRIANGLES, 0, count, instances.length / 4);
-      else gl.drawArrays(gl.TRIANGLES, 0, count);
+      else if (dynamic) {
+        if (batch.dirty) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.data.subarray(0, batch.count));
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, batch.count / 10);
+      } else gl.drawArrays(gl.TRIANGLES, 0, count);
     };
   }
   const portModel = harbor(),
     port = upload(portModel),
+    skids = new Skids(),
+    rubber = upload(skids),
+    buildings = Object.values(portModel.buildings).map(({ mesh, instances }) => upload(mesh, instances)),
     lights = upload(lamp(), portModel.lamps),
     sea = upload(waves()),
     car = upload(vehicle(false)),
@@ -147,6 +159,7 @@ export function createScene(canvas) {
       carPos = cover ? [122.5, 0, 55.75] : position(p),
       [x, , z] = carPos,
       yaw = p.heading;
+    skids.dirty = skids.update(run, p, x, z, cover);
     const units = run.cops.map((c) => {
       const prev = c.previous || c;
       const blend = (key) => prev[key] + alpha * (c[key] - prev[key]);
@@ -208,9 +221,11 @@ export function createScene(canvas) {
         texture('asphaltMap', 1, normal);
         sea();
       }
-      if (!isDepth) gl.uniform1i(u('cutaway'), chase && !cover ? 1 : 0);
+      if (!isDepth) gl.uniform1i(u('cutaway'), !cover ? 1 : 0);
       port();
+      for (const draw of buildings) draw();
       lights();
+      if (!isDepth && skids.count) rubber();
       if (!isDepth) gl.uniform1i(u('cutaway'), 0);
       if (!cover) {
         if (!isDepth && run.score < run.goals.length) mark(end, time * 1.9);
