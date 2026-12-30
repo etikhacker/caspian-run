@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#09111f" />
+    <title>Caspian Run — Caspian Solo</title>
+    <link rel="stylesheet" href="./src/ui/game.css" />
+  </head>
+  <body>
+    <main>
+      <canvas
+        id="world"
+        aria-label="3D port. Drive the orange coupe through five amber beacons."
+      ></canvas>
+      <section id="screen">
+        <div class="tag">CASPIAN SOLO <b>/</b> PORT DISTRICT</div>
+        <h1><span id="top">CASPIAN</span><em id="bottom">RUN</em></h1>
+        <p id="copy">
+          Five drops. Ninety seconds. Race across the harbor before the patrols learn your route.
+        </p>
+        <button id="go" disabled>Loading</button>
+        <p id="help">
+          WASD / Arrows · Turn &nbsp; Space · Boost &nbsp; B · Brake<br />C · Camera &nbsp; P ·
+          Pause &nbsp; Enter · Start
+        </p>
+      </section>
+      <section id="hud" hidden>
+        <div class="stats">
+          <div>TIME<strong id="time">1:30</strong></div>
+          <div>DROPS<strong id="score">0/5</strong></div>
+          <div>HULL<strong id="hp">◆◆◆</strong></div>
+        </div>
+        <aside>
+          <canvas
+            id="radar"
+            width="400"
+            height="240"
+            aria-label="Route map with predicted patrol positions"
+          ></canvas>
+          <div class="legend"><span>You</span> <b>◆ Drop</b> <i>● Patrol</i></div>
+        </aside>
+        <div class="telemetry">
+          <div><strong id="speed">0</strong> KM/H</div>
+          <label for="charge">NITRO</label> <progress id="charge" max="1" value="1"></progress>
+        </div>
+        <div id="instruction"></div>
+        <div id="notice" role="status"></div>
+        <div id="touch">
+          <div>
+            <button data-dir="2" aria-label="Left">←</button
+            ><button data-dir="3" aria-label="Up">↑</button
+            ><button data-dir="1" aria-label="Down">↓</button
+            ><button data-dir="0" aria-label="Right">→</button>
+          </div>
+          <div><button id="brake">Brake</button><button id="boost">Boost</button></div>
+        </div>
+      </section>
+      <nav>
+        <button id="cam" hidden>Camera</button><button id="pause" hidden>Pause</button
+        ><button id="sound">Audio on</button>
+      </nav>
+      <p id="error" role="alert" hidden>
+        Unable to start. Run npm start from the project folder and use a browser with WebGL 2
+        enabled.
+      </p>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

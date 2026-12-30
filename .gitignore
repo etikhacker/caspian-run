@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.blend[0-9]*
+*.log
+.env*
+.DS_Store
+.vscode/
+__pycache__/

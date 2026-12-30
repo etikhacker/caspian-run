@@ -1,0 +1,144 @@
+import { dx, dy, nodes } from './roads.js';
+import { chase } from './patrol.js';
+const car = (i, d) => ({
+  x: nodes[i].x,
+  y: nodes[i].y,
+  node: nodes[i],
+  dest: null,
+  prev: null,
+  d,
+  heading: (d * Math.PI) / 2,
+});
+const counts = () => nodes.map(() => [0, 0, 0, 0]);
+function create() {
+  return {
+    p: car(14, 0),
+    cops: [car(6, 2), car(34, 2)],
+    history: counts(),
+    traffic: counts(),
+    goals: [16, 5, 32, 7, 20],
+    score: 0,
+    hp: 3,
+    time: 90,
+    elapsed: 0,
+    charge: 1,
+    boost: 0,
+    protect: 0,
+    speed: 0,
+    brake: false,
+    queued: null,
+    status: 'playing',
+    events: [],
+    notice: '',
+    noteTime: 0,
+    prediction: null,
+  };
+}
+function steer(s, d) {
+  const p = s.p;
+  if (s.status !== 'playing') return;
+  if (p.dest && d === (p.d + 2) % 4) {
+    [p.node, p.dest] = [p.dest, p.node];
+    p.d = d;
+    s.queued = null;
+  } else s.queued = d;
+}
+function boost(s) {
+  if (s.status === 'playing' && s.charge >= 0.999) {
+    s.boost = 0.85;
+    s.charge = 0;
+    s.events.push('boost');
+  }
+}
+function notice(s, label) {
+  s.notice = label;
+  s.noteTime = 1.6;
+}
+function playerTurn(s, c) {
+  const n = c.node;
+  let dir = c.d;
+  if (s.queued !== null && n.roads[s.queued]) {
+    dir = s.queued;
+    s.queued = null;
+  }
+  if (!n.roads[dir]) {
+    s.queued = null;
+    return;
+  }
+  if (++s.history[n.id][dir] === 2) {
+    notice(s, 'PATROL LEARNED THIS TURN');
+    s.events.push('learn');
+  }
+  s.traffic[n.id][dir]++;
+  s.traffic[n.roads[dir].id][(dir + 2) % 4]++;
+  return dir;
+}
+function step(s, c, speed, dt, k) {
+  let left = speed * dt;
+  while (left > 0) {
+    if (!c.dest) {
+      const d = k < 0 ? playerTurn(s, c) : chase(s, c, k);
+      if (d === undefined) break;
+      c.d = d;
+      c.dest = c.node.roads[d];
+    }
+    const remaining = Math.hypot(c.dest.x - c.x, c.dest.y - c.y);
+    const amount = Math.min(left, remaining);
+    c.x += dx[c.d] * amount;
+    c.y += dy[c.d] * amount;
+    left -= amount;
+    if (amount === remaining) {
+      c.prev = c.node;
+      c.node = c.dest;
+      c.dest = null;
+      if (k < 0 && c.node.id === s.goals[s.score]) {
+        s.score++;
+        s.events.push('drop');
+        s.charge = 1;
+        notice(s, 'DELIVERED   +   BOOST READY');
+        if (s.score === s.goals.length) {
+          s.status = 'won';
+          return;
+        }
+        if (s.score === 3) s.cops.push(car(13, 2));
+      }
+    }
+  }
+  const a = (c.d * Math.PI) / 2 - c.heading;
+  c.heading += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 12);
+}
+function tick(s, dt) {
+  if (s.status !== 'playing') return;
+  s.elapsed += dt;
+  s.time = Math.max(0, s.time - dt);
+  if (s.time <= 0) {
+    s.status = 'lost';
+    return;
+  }
+  s.noteTime -= dt;
+  s.protect -= dt;
+  s.boost -= dt;
+  s.charge = Math.min(1, s.charge + dt / 5);
+  const requested = s.boost > 0 ? 354 : s.brake ? 0 : 175;
+  const acceleration = s.boost > 0 ? 890 : s.brake ? 365 : 230;
+  s.speed +=
+    Math.sign(requested - s.speed) * Math.min(Math.abs(requested - s.speed), acceleration * dt);
+  step(s, s.p, s.speed, dt, -1);
+  if (!s.p.dest && !s.p.node.roads[s.p.d] && s.queued === null) s.speed = 0;
+  if (s.status === 'won') return;
+  for (const [i, c] of s.cops.entries()) {
+    step(s, c, 102 + s.score * 9 + (i === 1 ? 9 : 0), dt, i === 1 ? 1 : 0);
+    if (s.protect <= 0 && s.boost <= 0 && Math.hypot(c.x - s.p.x, c.y - s.p.y) < 32) {
+      s.hp--;
+      s.protect = 2.7;
+      s.charge = 1;
+      s.events.push('hit');
+      notice(s, 'HIT   /   BOOST TO ESCAPE');
+      if (!s.hp) {
+        s.status = 'lost';
+        return;
+      }
+    }
+  }
+}
+export { create, steer, boost, tick };
