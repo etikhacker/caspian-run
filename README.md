@@ -2,11 +2,15 @@
 
 **Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.3.2**
 
+**[Download CaspianRun.exe for Windows x64](https://github.com/etikhacker/caspian-run/releases/download/v0.3.2/CaspianRun.exe)** · [Play in your browser](https://caspian-run.vercel.app/) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.3.2)
+
+Double-click `CaspianRun.exe` to play. No Node.js or build steps are needed. Requires Microsoft Edge WebView2 Runtime and WebGL 2. This build is unsigned, so Windows may show a warning.
+
 Drive a custom orange coupe across a night harbor. Five drops, four bridges, ninety seconds. A pursuit car follows you while an interceptor tries to learn where you will turn.
 
 ![Caspian GT on the bridge, rendered from the game's 3D scene](docs/bridge.jpg)
 
-## Play locally
+## Run from source
 
 Use Node.js 22.14+ and a browser with WebGL 2. No packages, accounts, API keys or paid services are needed to play.
 
@@ -84,11 +88,11 @@ Blender 5.3.1 was used for authoring. Only the last two commands are needed to t
 
 One port and one delivery sequence. Free driving uses arcade tire grip and road boundaries. Atmospheric scattering and occlusion are real-time approximations. The game previews show the 3D scene rendered offscreen without the HTML interface. Interactive mobile testing remains outstanding.
 
-## Windows x64 desktop
+## Build the Windows x64 executable
 
 On Windows with Node.js 22.14+ and .NET Framework 4.8, run `npm run build:windows`. The build downloads the pinned Microsoft WebView2 SDK from NuGet and checks its SHA-256 before use. To build offline, set `WEBVIEW2_PACKAGE` to the full path of the matching .nupkg file.
 
-Double-click `desktop/out/windows/CaspianRun.exe` to play. The game needs the Microsoft Edge WebView2 Runtime and WebGL 2. No server or Node installation is required to play. Press F11 to toggle full screen. Close with Alt+F4. Windows builds are unsigned.
+The build creates `desktop/out/windows/CaspianRun.exe`. Press F11 to toggle full screen and Alt+F4 to quit.
 
 The game serves the embedded modules, sound and model directly to WebView2 in memory. The .invalid origin is local to the app. The WebView2 loader, software notices and a separate profile for settings and scores live under `%LOCALAPPDATA%\CaspianSolo\CaspianRun`.
 
