@@ -1,6 +1,6 @@
 # Caspian Run
 
-**Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.4.0**
+**Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.4.1**
 
 **[Download CaspianRun.exe for Windows x64](https://github.com/etikhacker/caspian-run/releases/download/v0.4.0/CaspianRun.exe)** · [Play in your browser](https://caspian-run.vercel.app/) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.4.0)
 
@@ -9,6 +9,8 @@ Double-click `CaspianRun.exe` to play. No Node.js or build steps are needed. Req
 Drive a custom orange coupe across a night harbor. Five drops, four bridges, ninety seconds. A pursuit car follows you while an interceptor tries to learn where you will turn.
 
 ![Caspian GT on the bridge, rendered from the game's 3D scene](docs/bridge.jpg)
+
+The game uses a custom JavaScript engine with a WebGL 2 renderer, GLSL shaders and a fixed 120 Hz simulation. The Windows build embeds it in WebView2. Blender is the modeling tool.
 
 ## Run from source
 
@@ -59,7 +61,7 @@ Touch buttons are provided for mobile devices. Landscape is recommended. Nitro t
 
 ## How AI is used
 
-The interceptor records counts of outgoing directions at each junction and weights frequently traveled edges. It predicts up to three junctions ahead when prior observations support a prediction. Shortest-path routing, avoidance of immediate reversals and a congestion penalty then guide pursuit. This lightweight policy runs locally and forgets the route when the player starts a new run.
+The interceptor records counts of outgoing directions at each junction and weights frequently traveled edges. It predicts up to three junctions ahead when prior observations support a prediction. Shortest-path routing, avoidance of immediate reversals and a congestion penalty then guide pursuit. Each patrol chooses its next exit before the junction, brakes into a 6.75 m radius turn and accelerates out. Steering and body roll follow the angular velocity. This lightweight policy runs locally and forgets the route when the player starts a new run.
 
 OpenAI Codex assisted with game design, programming, Blender scripting and tests. ElevenLabs generated the original nitro effect in `assets/nitro.mp3` using the Sound Effects v2 model. The selected take was trimmed and faded for the boost. Other sound effects and the engine are synthesized locally. There is no music track or live inference API.
 
@@ -67,7 +69,7 @@ OpenAI Codex assisted with game design, programming, Blender scripting and tests
 
 The original Caspian GT is built in Blender. The browser animates its wheels from distance traveled. The harbor has 49 junctions, a container yard, warehouses, a southern business district and four bridges.
 
-- The water mesh uses vertex displacement with analytic wave normals. Seven octaves of periodic procedural noise produce a tileable normal and height map for wet pavement.
+- The 15 m channel uses a half-metre grid with three crossing wave trains, analytic normals, moving ripples and shore foam. Small launches follow the swell. The lamp streaks are procedural reflections. Seven octaves of periodic procedural noise produce a tileable normal and height map for wet pavement.
 - The lighting model uses a metallic-roughness GGX BRDF, analytic environment highlights and a 1024 x 1024 directional shadow map with 3 x 3 PCF.
 - Height fog uses approximate Rayleigh and Mie scattering. The final pass combines depth-based screen-space ambient occlusion, glow, split-tone color grading and a filmic curve.
 - Street lamps share an instanced mesh. A pool of 160 particles handles exhaust, skid smoke and sparks.

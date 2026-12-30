@@ -1,3 +1,4 @@
+import { advancePatrol } from './patrol.js';
 import { SCALE, project } from './roads.js';
 
 // Half extents enclose the Caspian GT bumpers, fenders and mirrors, in road units.
@@ -73,15 +74,20 @@ function unpin(a, b, share) {
 
 // Keep routing on the graph. A patrol's physical center may be pushed away
 // from its waypoint, and rejoins it at a bounded speed after contact.
-export function movePatrol(s, c, speed, dt, k, step) {
+export function movePatrol(s, c, speed, dt, k) {
   const x = c.x,
     y = c.y;
-  c.previous = { x, y, heading: c.heading, spin: c.spin };
+  c.previous = { x, y, heading: c.heading, spin: c.spin, front: c.front, roll: c.roll };
   c.x = c.routeX ?? x;
   c.y = c.routeY ?? y;
   c.yieldTime = Math.max(0, (c.yieldTime || 0) - dt);
   const lag = Math.hypot(c.x - x, c.y - y);
-  if (!c.yieldTime && lag < 34) step(s, c, speed, dt, k);
+  if (!c.yieldTime && lag < 34) advancePatrol(s, c, speed, dt, k);
+  const yaw = (c.heading - c.previous.heading) / dt;
+  const velocity = (c.pace ?? speed) * SCALE;
+  const lock = Math.atan2(2.92 * yaw, velocity);
+  c.front += (lock - c.front) * -Math.expm1(-dt / 0.055);
+  c.roll += (yaw * velocity * 0.002 - c.roll) * -Math.expm1(-dt / 0.1);
   c.routeX = c.x;
   c.routeY = c.y;
   let tx = c.x - x,

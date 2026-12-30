@@ -1,6 +1,7 @@
 import { Batch } from './geometry.js';
 import { nodes, position } from '../core/roads.js';
 
+import { dockDetails, west, east } from './channel.js';
 import blocks from './blocks.js';
 
 // Indexed ring pairs share an identical topology, including tapered walls.
@@ -29,10 +30,11 @@ export function harbor() {
   m.buildings = Object.fromEntries(Object.entries(blocks).map(([name, parts]) =>
     [name, { mesh: building(parts), instances: [] }]));
   for (const [x, width] of [
-    [59, 115],
-    [148, 41],
+    [(1.5 + west) / 2, west - 1.5],
+    [(168.5 + east) / 2, 168.5 - east],
   ])
     b(x, -1.36, 74.75, width, 2.54, 131, '24344b');
+  dockDetails(m);
   // Paint each edge once. Bridges span the unpaved channel between columns 4 and 5.
   for (const n of nodes) {
     const [x, , z] = position(n);

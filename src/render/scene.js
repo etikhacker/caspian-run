@@ -10,7 +10,8 @@ import {
   depthFragment,
   postFragment,
 } from './shaders.js';
-import { minus, cross, unit, vehicle, beacon, lamp, waves } from './geometry.js';
+import { minus, cross, unit, vehicle, beacon, lamp } from './geometry.js';
+import { waterMesh, launch } from './channel.js';
 import { Skids } from './skids.js';
 import { harbor } from './port.js';
 import { nodes, position } from '../core/roads.js';
@@ -128,7 +129,8 @@ export function createScene(canvas) {
     rubber = upload(skids),
     buildings = Object.values(portModel.buildings).map(({ mesh, instances }) => upload(mesh, instances)),
     lights = upload(lamp(), portModel.lamps),
-    sea = upload(waves()),
+    sea = upload(waterMesh()),
+    boat = upload(launch()),
     car = upload(vehicle(false)),
     patrol = upload(vehicle(true)),
     mark = upload(beacon());
@@ -167,6 +169,8 @@ export function createScene(canvas) {
         x: blend('x'),
         y: blend('y'),
         heading: blend('heading'),
+        front: blend('front'),
+        roll: blend('roll'),
         spin: interpolateSpin(c, prev, alpha),
       };
     });
@@ -225,11 +229,16 @@ export function createScene(canvas) {
       port();
       for (const draw of buildings) draw();
       lights();
+      for (const [bx, bz, yaw] of [[117.4, 33, 0], [127.6, 72, 3.14], [117.4, 118, 0]]) {
+        const phase = bx*.63 + bz*.94 - time*2.18;
+        const heave = .18*Math.sin(phase) + .09*Math.sin(bx*1.27-bz*.52-time*1.72);
+        boat([bx, -1.31+heave, bz], yaw, undefined, 0, .045*Math.cos(phase));
+      }
       if (!isDepth && skids.count) rubber();
       if (!isDepth) gl.uniform1i(u('cutaway'), 0);
       if (!cover) {
         if (!isDepth && run.score < run.goals.length) mark(end, time * 1.9);
-        for (const c of units) patrol(position(c), c.heading, c.spin);
+        for (const c of units) patrol(position(c), c.heading, c.spin, c.front, c.roll);
       }
       car(carPos, yaw, p.spin, p.frontAngle, p.lean, p.rearAngle);
     }

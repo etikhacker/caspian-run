@@ -64,11 +64,27 @@ export function drawHud(run, chase) {
     g.fillStyle = c;
     g.fill();
   };
-  g.fillStyle = '#0b475f';
-  g.fillRect(275, 0, 30, 240);
+  // Match the world-space banks at 115 m and 130 m. Draw the bridges last.
+  g.fillStyle = '#086480';
+  g.fillRect(272, 0, 36, 240);
+  g.strokeStyle = '#56d4e3';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  for (let i = 0; i < 15; i++) {
+    const z = i * 18 + (run.elapsed * 5) % 18 - 14;
+    for (let j = 0; j <= 24; j++) {
+      const x = 278 + j, y = z + 1.8 * Math.sin(j * Math.PI / 6);
+      if (!j) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+  }
+  g.stroke();
   for (const n of nodes)
     n.roads.forEach((m, i) => {
-      if (i < 2) line(n, m, '#36546c', 6);
+      if (i < 2) {
+        if (i === 0 && n.id % 7 === 4) line(n, m, '#90a7b8', 10);
+        line(n, m, '#36546c', 6);
+      }
     });
   path.forEach((n, i) => line(i ? path[i - 1] : p, n, '#ffab43', 4));
   if (path.length) dot(path.at(-1), '#ffb237', 10);

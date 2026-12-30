@@ -193,12 +193,6 @@ export function beacon() {
   return mesh;
 }
 
-export function waves() {
-  const m = new Batch();
-  for (let z = -120; z < 251; z += 3)
-    for (let x = -110; x < 332; x += 3) m.plane(x, -1.72, z, 3, 3, '0c3649', 2);
-  return m;
-}
 export function lamp() {
   const m = new Batch();
   m.box(0, 2.54, 0, 0.13, 5.1, 0.13, '344353');

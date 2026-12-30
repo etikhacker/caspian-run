@@ -58,9 +58,12 @@ void main(){
     n.yz=tilt*n.yz;
   }
   if(kind==2){
-    float a=local.x*.55+time*1.51,b=local.z*.64-time;
-    local.y+=.16*sin(a)+.099*sin(b)+.067*sin(a+b*1.6);
-    n=normalize(vec3(-.088*cos(a)-.037*cos(a+b*1.6),1.,-.063*cos(b)-.068*cos(a+b*1.6)));
+    vec3 phase=local.x*vec3(.63,1.27,-1.51)+local.z*vec3(.94,-.52,2.24)
+               -time*vec3(2.18,1.72,3.23);
+    vec3 amp=vec3(.18,.09,.042);
+    local.y+=dot(amp,sin(phase));
+    vec3 slope=amp*cos(phase);
+    n=normalize(vec3(-dot(slope,vec3(.63,1.27,-1.51)),1.,-dot(slope,vec3(.94,-.52,2.24))));
   }
   world=model*local+(instanced?instance.xyz:offset);
   face=model*n;base=color;
@@ -132,12 +135,22 @@ void main(){
   vec3 albedo=pow(base,vec3(2.2));
   vec2 q=world.xz;
   float wet=0.;
-  if(kind==7||kind==2){
-    vec4 sampleN=texture(asphaltMap,q*.215+vec2(kind==2?time*.037:0.));
-    wet=kind==2?1.:smoothstep(.405,.6,texture(asphaltMap,q*.048).a);
-    n=normalize(n+vec3(sampleN.r-.5,0.,sampleN.g-.5)*(kind==2?.57:.28-.2*wet));
+  if(kind==7){
+    vec4 sampleN=texture(asphaltMap,q*.215);
+    wet=smoothstep(.405,.6,texture(asphaltMap,q*.048).a);
+    n=normalize(n+vec3(sampleN.r-.5,0.,sampleN.g-.5)*(.28-.2*wet));
     rough=mix(.61,.18,wet);
     albedo*=mix(.86,.37,wet);
+  }
+  if(kind==2){
+    // Independent cross-ripples, with shorter wavelengths fading at distance.
+    vec2 flow=q+.13*sin(q.yx*2.3+time);
+    vec3 ripple=cos(flow.x*vec3(4.5,-6.2,9.3)+flow.y*vec3(2.7,4.4,12.)-
+                    time*vec3(3.9,4.7,6.4));
+    n.xz+=vec2(dot(ripple,vec3(.066,-.043,.028)),dot(ripple,vec3(.04,.057,.05)))
+          *(1.-smoothstep(22.,85.,length(ray)));
+    n=normalize(n);
+    rough=.19;
   }
   vec2 facade = vec2(abs(n.x) > abs(n.z) ? q.y : q.x, world.y);
   if(kind==11){
@@ -181,8 +194,27 @@ void main(){
   if(kind==9)lit+=albedo*.95;
   if(kind==5||kind==6)lit=albedo*(1.65+sin(time*15.+float(kind)*3.14)*1.5);
   if(kind==2){
-    float glint=pow(max(dot(r,normalize(vec3(.5,.31,-.8))),0.),34.);
-    lit+=sky*(.1+.47*fres)+vec3(.94,.53,.35)*glint;
+    float shore=min(q.x-115.,130.-q.x);
+    float canal=step(0.,shore)*step(9.25,q.y)*step(q.y,140.25);
+    float crest=smoothstep(-1.39,-1.03,world.y);
+    float edge=canal*exp(-max(shore,0.)*.66);
+    float sparkle=pow(max(dot(r,normalize(vec3(.5,.31,-.8))),0.),45.);
+    float facing=smoothstep(.05,.68,r.y);
+    vec3 horizon=mix(vec3(.34,.16,.125),vec3(.02,.12,.29),facing);
+    vec3 deep=mix(vec3(.003,.039,.092),vec3(.006,.24,.29),.23+crest*.61+edge*.16);
+    lit=mix(deep,horizon,.12+.65*fres)+vec3(1.,.6,.28)*sparkle;
+    lit+=vec3(.13,.46,.53)*smoothstep(.15,.43,n.z)*(.2+.8*crest);
+    // Broken streaks of quay and bridge lights on moving crests.
+    vec2 warped=q+n.xz*vec2(3.3,4.6);
+    float pier=abs(mod(warped.y-36.75+2.,4.)-2.);
+    float span=abs(mod(warped.y-17.75+19.,38.)-19.);
+    float fleck=smoothstep(.04,.29,abs(n.x+.6*n.z));
+    vec3 lamps=mix(vec3(.08,.85,1.),vec3(1.,.44,.12),step(122.5,q.x));
+    lit+=lamps*canal*exp(-max(shore,0.)*.46-pier*2.5)*(.17+fleck);
+    lit+=vec3(1.,.49,.13)*canal*exp(-abs(span-4.)*.74)*fleck*.84;
+    float foam=1.-smoothstep(.06,.48+crest*.62,shore+.15*sin(q.y*6.+time*3.));
+    lit=mix(lit,vec3(.56,.86,.9),canal*foam*(.35+.55*fleck));
+    lit*=.58+.42*sunlit;
   }
   if(kind==7){
     vec2 rel=q-driver.xz;

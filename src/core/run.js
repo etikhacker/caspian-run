@@ -3,11 +3,12 @@ import { wheels } from './wheels.js';
 import { follow, pose } from './handling.js';
 import { drive } from './drive.js';
 import { dx, dy, nodes } from './roads.js';
-import { chase } from './patrol.js';
 const car = (i, d) => ({
   x: nodes[i].x,
   y: nodes[i].y,
   spin: [0, 0, 0, 0],
+  front: 0,
+  roll: 0,
   node: nodes[i],
   dest: null,
   prev: null,
@@ -134,23 +135,22 @@ function bend(s, c, left) {
   return left - amount;
 }
 
-function step(s, c, speed, dt, k) {
+function step(s, c, speed, dt) {
   let left = speed * dt;
   while (left > 1e-8) {
-    if (k < 0 && s.arc) {
+    if (s.arc) {
       left = bend(s, c, left);
       if (s.status === 'won') return;
       continue;
     }
     if (!c.dest) {
-      const d = k < 0 ? playerTurn(s, c) : chase(s, c, k);
+      const d = playerTurn(s, c);
       if (d === undefined) break;
       c.d = d;
       c.dest = c.node.roads[d];
     }
     const remaining = Math.hypot(c.dest.x - c.x, c.dest.y - c.y);
     if (
-      k < 0 &&
       s.queued !== null &&
       c.dest.roads[s.queued] &&
       c.d % 2 !== s.queued % 2 &&
@@ -183,13 +183,13 @@ function step(s, c, speed, dt, k) {
       c.prev = c.node;
       c.node = c.dest;
       c.dest = null;
-      if (k < 0 && c.node.id === s.goals[s.score]) {
+      if (c.node.id === s.goals[s.score]) {
         deliver(s);
         if (s.status === 'won') return;
       }
     }
   }
-  if (k < 0 && s.arc) return;
+  if (s.arc) return;
   const a = (c.d * Math.PI) / 2 - c.heading;
   const error = Math.atan2(Math.sin(a), Math.cos(a));
   c.heading += Math.max(-4.5 * dt, Math.min(4.5 * dt, error * (1 - Math.exp(-dt * 12))));
@@ -229,7 +229,7 @@ function tick(s, dt) {
     s.speed +=
       Math.sign(requested - s.speed) * Math.min(Math.abs(requested - s.speed), acceleration * dt);
     if (s.arc) s.speed = Math.min(s.speed, Math.max(90, s.arc.radius * 3.2));
-    step(s, s.p, s.speed, dt, -1);
+    step(s, s.p, s.speed, dt);
     s.yawRate = (s.p.heading - s.previous.heading) / dt;
     const turn = Math.atan2(2.92 * s.yawRate, Math.max(4, s.speed / 8));
     s.frontAngle += (turn - s.frontAngle) * (1 - Math.exp(-dt * 16));
@@ -237,10 +237,10 @@ function tick(s, dt) {
   }
   if (s.status === 'playing') {
     for (const [i, c] of s.cops.entries()) {
-      movePatrol(s, c, 102 + s.score * 9 + (i === 1 ? 9 : 0), dt, i, step);
+      movePatrol(s, c, 102 + s.score * 9 + (i === 1 ? 9 : 0), dt, i);
     }
   } else {
-    for (const c of s.cops) c.previous = { x: c.x, y: c.y, heading: c.heading, spin: c.spin };
+    for (const c of s.cops) c.previous = { x: c.x, y: c.y, heading: c.heading, spin: c.spin, front: c.front, roll: c.roll };
   }
   const hit = resolveContacts(s);
   if (s.status === 'playing' && hit && s.protect <= 0 && s.boost <= 0) {
@@ -251,7 +251,7 @@ function tick(s, dt) {
     notice(s, 'HIT   /   BOOST TO ESCAPE');
     if (!s.hp) s.status = 'lost';
   }
-  for (const c of s.cops) wheels(c, c.previous);
+  for (const c of s.cops) wheels(c, c.previous, c.front);
   // Subtle low-speed rear steering, neutral at highway speed.
   s.rearAngle = -0.12 * s.frontAngle * Math.max(0, 1 - s.speed / 144);
   wheels(s.p, s.previous, s.frontAngle, s.rearAngle, s.free && s.brake);
