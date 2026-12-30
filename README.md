@@ -2,7 +2,7 @@
 
 **Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.4.1**
 
-**[Download CaspianRun.exe for Windows x64](https://github.com/etikhacker/caspian-run/releases/download/v0.4.0/CaspianRun.exe)** · [Play in your browser](https://caspian-run.vercel.app/) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.4.0)
+**[Download CaspianRun.exe for Windows x64](https://github.com/etikhacker/caspian-run/releases/download/v0.4.1/CaspianRun.exe)** · [Play in your browser](https://caspian-run.vercel.app/) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.4.1)
 
 Double-click `CaspianRun.exe` to play. No Node.js or build steps are needed. Requires Microsoft Edge WebView2 Runtime and WebGL 2. This build is unsigned, so Windows may show a warning.
 
