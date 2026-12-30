@@ -82,4 +82,14 @@ Blender 5.3.1 was used for authoring. Only the last two commands are needed to t
 
 ## Prototype scope
 
-One port and one delivery sequence. Free driving uses arcade tire grip and road boundaries. Atmospheric scattering and occlusion are real-time approximations. The game previews show the 3D scene rendered offscreen without the HTML interface. Interactive browser and mobile playtesting remain outstanding.
+One port and one delivery sequence. Free driving uses arcade tire grip and road boundaries. Atmospheric scattering and occlusion are real-time approximations. The game previews show the 3D scene rendered offscreen without the HTML interface. Interactive mobile testing remains outstanding.
+
+## Windows x64 desktop
+
+On Windows with Node.js 22.14+ and .NET Framework 4.8, run `npm run build:windows`. The build downloads the pinned Microsoft WebView2 SDK from NuGet and checks its SHA-256 before use. To build offline, set `WEBVIEW2_PACKAGE` to the full path of the matching .nupkg file.
+
+Double-click `desktop/out/windows/CaspianRun.exe` to play. The game needs the Microsoft Edge WebView2 Runtime and WebGL 2. No server or Node installation is required to play. Press F11 to toggle full screen. Close with Alt+F4. Windows builds are unsigned.
+
+The game serves the embedded modules, sound and model directly to WebView2 in memory. The .invalid origin is local to the app. The WebView2 loader, software notices and a separate profile for settings and scores live under `%LOCALAPPDATA%\CaspianSolo\CaspianRun`.
+
+To test the Windows executable, run it with `--smoke-test` from an empty writable directory. It uses a separate WebView2 test profile there, captures menu and driving frames, checks throttle, pause and fullscreen, then exits with code 0 on success. This test writes diagnostic files to that directory.
