@@ -1,79 +1,163 @@
-// Camera-space projection keeps the world in metres. Surface flags are flat per triangle.
-export const vertex = `#version 300 es
+// WebGL 2. World-space metres, positive view depth, scene color in linear space.
+const projection = `uniform vec3 eye,driver;
+uniform mat3 camera;
+uniform vec4 lens;
+uniform float time;
+vec4 projectPoint(vec3 point){
+  vec3 p=camera*(point-eye);
+  return vec4(p.xy*lens.xy+lens.zw*p.z,1.001*p.z-.20,p.z);
+}
+`;
+const sun = `const vec3 L=vec3(.4834,.7624,-.4302);
+vec3 lightSpace(vec3 p){
+  vec3 r=normalize(cross(L,vec3(0.,1.,0.)));
+  return vec3(dot(p,r)/43.,dot(p,cross(r,L))/43.,-dot(p,L)/90.);
+}
+`;
+export const vertex =
+  `#version 300 es
 layout(location=0) in vec3 point;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 color;
 layout(location=3) in float flag;
-uniform vec3 eye, offset;
-uniform mat3 camera;
-uniform vec4 lens;
-uniform float yaw;
-out vec3 world, base, face;
+layout(location=4) in vec4 instance;
+uniform vec3 offset;
+uniform float yaw,wheel;
+uniform bool instanced,depthPass;
+` +
+  projection +
+  sun +
+  `
+out vec3 world,base,face;
 flat out int kind;
 void main(){
-  float c=cos(yaw),s=sin(yaw);
-  mat3 model=mat3(c,0.,s, 0.,1.,0., -s,0.,c);
-  world=model*point+offset;
-  face=model*normal; base=color; kind=int(flag+.5);
-  vec3 p=camera*(world-eye);
-  gl_Position=vec4(p.x*lens.x+lens.z*p.z,p.y*lens.y+lens.w*p.z,1.001*p.z-.20,p.z);
+  float spin=instanced?instance.w:yaw;
+  float c=cos(spin),s=sin(spin);
+  mat3 model=mat3(c,0.,s,0.,1.,0.,-s,0.,c);
+  vec3 local=point,n=normal;
+  kind=int(flag+.5);
+  if(kind==8){
+    vec2 hub=vec2(sign(point.x)*1.46,.391);
+    mat2 roll=mat2(cos(wheel),-sin(wheel),sin(wheel),cos(wheel));
+    local.xy=roll*(local.xy-hub)+hub;
+    n.xy=roll*n.xy;
+  }
+  if(kind==2){
+    float a=local.x*.55+time*1.51,b=local.z*.64-time;
+    local.y+=.16*sin(a)+.099*sin(b)+.067*sin(a+b*1.6);
+    n=normalize(vec3(-.088*cos(a)-.037*cos(a+b*1.6),1.,-.063*cos(b)-.068*cos(a+b*1.6)));
+  }
+  world=model*local+(instanced?instance.xyz:offset);
+  face=model*n;base=color;
+  gl_Position=depthPass?vec4(lightSpace(world-driver),1.):projectPoint(world);
 }`;
 
-export const fragment = `#version 300 es
+export const depthFragment = `#version 300 es
 precision highp float;
+void main(){}`;
+
+export const fragment =
+  `#version 300 es
+precision highp float;
+precision highp int;
 in vec3 world,base,face;
 flat in int kind;
-uniform vec3 eye,driver,goal;
+uniform vec3 goal;
 uniform vec4 sirens;
-uniform float time,heading,boost;
-out vec4 outColor;
-
-float noise(vec2 p){return fract(sin(dot(p,vec2(78.42,37.84)))*1758.13);}
+uniform float heading,boost;
+uniform highp sampler2D shadowMap;
+uniform sampler2D asphaltMap;
+out vec4 result;
+` +
+  projection +
+  sun +
+  `
+float visibility(vec3 n){
+  vec3 p=lightSpace(world-driver)*.5+.5;
+  float edge=max(abs(p.x-.5),abs(p.y-.5));
+  if(edge>.498)return 1.;
+  float bias=.00065+.0009*(1.-max(dot(n,L),0.));
+  float count=0.;
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+    count+=step(p.z-bias,texture(shadowMap,p.xy+vec2(i,j)/1024.).r);
+  return mix(.18+.82*count/9.,1.,smoothstep(.42,.498,edge));
+}
+const float PI=3.141593;
+// GGX normal distribution, Schlick Fresnel and Smith geometry.
+vec3 brdf(vec3 n,vec3 v,float rough,float metal,vec3 albedo){
+  vec3 h=normalize(v+L);
+  float nv=max(dot(n,v),.001),nl=max(dot(n,L),.0),nh=max(dot(n,h),0.);
+  float a2=rough*rough*rough*rough;
+  float d=nh*nh*(a2-1.)+1.;
+  float D=a2/(PI*d*d+.00001), k=(rough+1.)*(rough+1.)*.125;
+  float G=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);
+  vec3 F=mix(vec3(.045),albedo,metal);
+  F+=(1.-F)*pow(clamp(1.-dot(h,v),0.,1.),5.);
+  return ((1.-F)*(1.-metal)*albedo/PI+F*D*G/max(4.*nv*nl,.001))*nl;
+}
+vec3 atmosphere(vec3 c,float d,vec3 ray){
+  float horizon=exp(-max(world.y,0.)*.042);
+  float air=1.-exp(-.0105*max(d-5.,0.)*(.36+.64*horizon));
+  float mu=clamp(dot(ray,L),-1.,1.);
+  float mie=.36/pow(1.64-1.6*mu,1.5);
+  vec3 scatter=vec3(.067,.117,.235)*(.69+.34*mu*mu)+vec3(.32,.11,.052)*horizon*(.3+mie);
+  return mix(c,scatter,air);
+}
 void main(){
-  vec3 ray=world-eye;
-  float dist=length(ray);
-  vec3 view=-normalize(ray);
-  vec3 n=dot(face,view)<0.?-face:face;
-  float light=max(0.,dot(n,normalize(vec3(.45,.92,.28))));
-  float rim=pow(1.-clamp(dot(view,n),0.,1.),3.);
-  vec3 lit=base*(vec3(.53,.63,.78)+light*.39)+vec3(.06,.13,.21)*rim;
-  if(kind==1)lit=base*1.25;
-  if(kind==3)lit=base*(.85+light*.48)+rim*vec3(.18,.26,.36);
-  if(kind==4)lit=mix(vec3(.04,.10,.18),vec3(.29,.73,.85),.15+rim*.83);
-  if(kind==5||kind==6)lit=base*(.92+sin(time*16.+float(kind)*3.14)*.73);
+  vec3 ray=world-eye,v=-normalize(ray);
+  vec3 n=normalize(dot(face,v)<0.?-face:face);
+  float rough=.65,metal=.08;
+  vec3 albedo=pow(base,vec3(2.2));
   vec2 q=world.xz;
+  float wet=0.;
+  if(kind==7||kind==2){
+    vec4 sampleN=texture(asphaltMap,q*.215+vec2(kind==2?time*.037:0.));
+    wet=kind==2?1.:smoothstep(.405,.6,texture(asphaltMap,q*.048).a);
+    n=normalize(n+vec3(sampleN.r-.5,0.,sampleN.g-.5)*(kind==2?.57:.28-.2*wet));
+    rough=mix(.61,.18,wet);
+    albedo*=mix(.86,.37,wet);
+  }
+  if(kind==3){metal=.46;rough=.228;}
+  if(kind==4){metal=.69;rough=.125;}
+  if(kind==8){metal=.62;rough=.34;}
+  vec3 r=reflect(-v,n);
+  float fres=pow(clamp(1.-dot(n,v),0.,1.),4.);
+  float sunlit=visibility(n);
+  vec3 sky=mix(vec3(.026,.036,.064),vec3(.21,.414,.72),smoothstep(-.23,.7,r.y));
+  vec3 lit=albedo*(vec3(.32,.45,.65)+.21*n.y)+brdf(n,v,rough,metal,albedo)*vec3(2.78,2.63,2.64)*sunlit;
+  if(kind==3||kind==4||kind==8){
+    float edge=exp(-abs(r.y-.24)*22.);
+    vec3 clearcoat=sky*(.12+.88*fres)+edge*vec3(.75,.91,1.)*.53;
+    lit+=clearcoat*(kind==4?1.26:.82);
+    if(kind==3)lit+=albedo*.36;
+  }
+  if(kind==1)lit=albedo*2.5;
+  if(kind==5||kind==6)lit=albedo*(1.65+sin(time*15.+float(kind)*3.14)*1.5);
   if(kind==2){
-    float r=sin(q.x*1.5+q.y*6.+time*2.)+sin(q.y*4.+time*3.+sin(q.x*2.));
-    lit=vec3(.025,.13,.19)+vec3(.04,.11,.12)*max(0.,r*.65)+.26*step(1.91,r);
+    float glint=pow(max(dot(r,normalize(vec3(.5,.31,-.8))),0.),34.);
+    lit+=sky*(.1+.47*fres)+vec3(.94,.53,.35)*glint;
   }
   if(kind==7){
     vec2 rel=q-driver.xz;
     vec2 local=vec2(dot(rel,vec2(cos(heading),sin(heading))),dot(rel,vec2(-sin(heading),cos(heading))));
-    float grain=noise(floor(q*19.));
-    float puddle=.5+.5*sin(q.x*.87+sin(q.y*1.72)+grain*.58);
-    lit*=vec3(.65,.72,.82);
-    lit+=grain*.029+vec3(.066,.125,.154)*rim*puddle;
-    lit+=vec3(.14,.08,.06)*pow(rim,2.)*smoothstep(.4,.9,puddle);
-    lit*=1.-.74*(1.-smoothstep(.66,1.3,length(local/vec2(2.6,1.26))));
-    float cones=exp(-pow(abs(abs(local.y)-.62)/(.36+max(local.x,0.)*.145),2.));
-    lit+=vec3(.44,.72,.8)*smoothstep(1.81,2.46,local.x)*max(0.,1.-local.x/11.)*cones;
-    lit+=mix(vec3(1.,.05,.04),vec3(0.,.91,1.),boost)*smoothstep(1.9,2.5,-local.x)*exp(-abs(local.x+2.5)*(.88-boost*.64)-abs(abs(local.y)-.66)*2.);
-    lit+=vec3(.99,.38,.035)*exp(-.49*distance(q,goal.xz));
-    float s=.5+.5*sin(time*16.);
-    lit+=mix(vec3(.05,.14,.9),vec3(.91,.03,.13),s)*
+    lit+=sky*(.045+.33*wet)*(.16+fres);
+    lit*=.21+.79*smoothstep(.67,1.36,length(local/vec2(2.52,1.19)));
+    float cones=exp(-pow(abs(abs(local.y)-.62)/(.39+max(local.x,0.)*.15),2.));
+    lit+=vec3(.31,.52,.78)*smoothstep(1.81,2.46,local.x)*max(0.,1.-local.x/11.)*cones;
+    lit+=mix(vec3(.96,.016,.02),vec3(.01,.91,1.),boost)*smoothstep(1.87,2.38,-local.x)*exp(-abs(local.x+2.5)*(.88-boost*.64)-abs(abs(local.y)-.66)*2.);
+    lit+=vec3(1.,.27,.015)*exp(-.49*distance(q,goal.xz));
+    lit+=mix(vec3(.03,.15,.9),vec3(.92,.015,.055),.5+.5*sin(time*16.))*
        (exp(-.44*distance(q,sirens.xy))+exp(-.44*distance(q,sirens.zw)));
     vec2 pole=mod(q-vec2(14.7,21.06)+vec2(12.5,9.5),vec2(25.,19.))-vec2(12.5,9.5);
-    lit+=vec3(.56,.32,.12)*exp(-length(pole)*.37);
-    lit+=vec3(.14,.31,.40)*exp(-abs(pole.x)*1.3-abs(pole.y)*.17)*(.3+grain)*rim;
+    lit+=vec3(.84,.41,.08)*exp(-length(pole)*.53);
+    lit+=vec3(.25,.49,.83)*exp(-abs(pole.x)*1.33-abs(pole.y)*.18)*wet*fres;
   }
-  if(kind==0 && world.y>.3 && world.y<7.0 && abs(n.y)<.1) {
-    float ribs=step(.83,fract((q.x+q.y)*2.15));
-    lit*=.73+.18*smoothstep(.0,4.,world.y)+.10*ribs;
+  if(kind==0 && world.y>.3 && world.y<7. && abs(n.y)<.1){
+    lit*=.66+.33*smoothstep(.0,4.,world.y)+.12*step(.83,fract((q.x+q.y)*2.15));
   }
-  float fog=smoothstep(29.,178.,dist)*.89;
-  vec3 haze=mix(vec3(.26,.215,.38),vec3(.075,.15,.28),clamp(world.y*.035,0.,1.));
-  outColor=vec4(mix(lit,haze,fog),1.);
+  result=vec4(atmosphere(lit,length(ray),-v),1.);
 }`;
+
 export const skyVertex = `#version 300 es
 out vec2 uv;
 void main(){
@@ -86,9 +170,36 @@ in vec2 uv;
 uniform float aspect;
 out vec4 outColor;
 void main(){
-  vec2 p=uv-vec2(.76,.83);p.x*=aspect;
+  vec2 p=uv-vec2(.755,.858);p.x*=aspect;
   float d=length(p);
-  vec3 sky=mix(vec3(.68,.30,.31),vec3(.033,.083,.19),smoothstep(.46,1.,uv.y));
-  sky+=vec3(.22,.18,.115)*exp(-d*10.)+vec3(.98,.76,.51)*(1.-smoothstep(.052,.054,d));
+  vec3 sky=mix(vec3(.52,.146,.094),vec3(.005,.016,.062),smoothstep(.43,.975,uv.y));
+  sky+=vec3(.38,.184,.072)*exp(-d*10.)+vec3(.98,.84,.6)*(1.-smoothstep(.043,.046,d));
   outColor=vec4(sky,1.);
+}`;
+export const postFragment = `#version 300 es
+precision highp float;
+in vec2 uv;
+uniform sampler2D scene;
+uniform highp sampler2D zBuffer;
+out vec4 outColor;
+float depth(vec2 at){return .1/(1.0005-texture(zBuffer,at).r);}
+void main(){
+  vec2 px=1./vec2(textureSize(scene,0));
+  vec3 c=texture(scene,uv).rgb;
+  float z=depth(uv),ao=0.;
+  vec3 halo=vec3(0.);
+  for(int i=0;i<12;i++){
+    float t=float(i)*2.39996;
+    vec2 offset=vec2(cos(t),sin(t))*(.3+.7*float(i)/12.)*px;
+    float dz=z-depth(uv+offset*clamp(165./max(z,.1),3.,13.));
+    ao+=smoothstep(.018,.22,dz)*(1.-smoothstep(.24,1.6,dz));
+    vec3 nearColor=texture(scene,uv+offset*9.).rgb;
+    halo+=nearColor*smoothstep(.58,1.,max(max(nearColor.r,nearColor.g),nearColor.b));
+  }
+  c=c*(1.-ao*.034)+halo*.032;
+  // Cool lower registers, warmer highlights, filmic shoulder.
+  c*=mix(vec3(.88,1.02,1.14),vec3(1.13,1.,.91),smoothstep(.03,.69,dot(c,vec3(.299,.587,.114))));
+  c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
+  c*=1.-.29*smoothstep(.3,.72,length(uv-.5));
+  outColor=vec4(pow(max(c,vec3(0.)),vec3(.4545)),1.);
 }`;

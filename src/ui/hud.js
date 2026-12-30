@@ -44,7 +44,7 @@ export function drawHud(run, chase) {
   $('instruction').textContent = command;
   const g = $('radar').getContext('2d');
   g.clearRect(0, 0, 400, 240);
-  const xy = (n) => [20 + (n.x - 80) * 0.3, 20 + (n.y - 142) * 0.326];
+  const xy = (n) => [20 + (n.x - 80) * 0.3, 20 + (n.y - 142) * (198 / 912)];
   const line = (a, b, c, w) => {
     g.beginPath();
     g.moveTo(...xy(a));

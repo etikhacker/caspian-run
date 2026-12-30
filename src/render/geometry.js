@@ -80,15 +80,50 @@ export function vehicle(police) {
     ...coupe.colors,
     ...(police ? { paint: 'c5e4f7', accent: '1077eb', trim: '121f4d' } : {}),
   };
+  // Smooth adjacent body panels, keeping hard creases at material boundaries.
   for (const [tag, faces] of Object.entries(coupe.faces)) {
-    const flag =
-      tag === 'light' || tag === 'tail' ? 1 : tag === 'glass' ? 4 : tag === 'paint' ? 3 : 0;
-    for (const face of faces)
+    const wheel = tag.startsWith('wheel_');
+    const flag = wheel
+      ? 8
+      : tag === 'light' || tag === 'tail'
+        ? 1
+        : tag === 'glass'
+          ? 4
+          : tag === 'paint'
+            ? 3
+            : 0;
+    const smooth = tag === 'paint' || tag === 'glass';
+    const sums = new Map();
+    const ranges = [];
+    for (const face of faces) {
+      const start = mesh.data.length;
       mesh.polygon(
         face.map((i) => pts[i]),
-        paint[tag],
+        paint[tag.replace('wheel_', '')],
         flag,
       );
+      if (smooth) {
+        const n = mesh.data.slice(start + 3, start + 6);
+        for (const id of face) {
+          const old = sums.get(id) || [0, 0, 0];
+          sums.set(
+            id,
+            old.map((v, i) => v + n[i]),
+          );
+        }
+        ranges.push({ face, start, n });
+      }
+    }
+    for (const { face, start, n } of ranges) {
+      let a = start;
+      for (let j = 2; j < face.length; j++)
+        for (const id of [face[0], face[j - 1], face[j]]) {
+          const avg = unit(sums.get(id));
+          if (avg.reduce((s, x, k) => s + x * n[k], 0) > 0.72)
+            for (let k = 0; k < 3; k++) mesh.data[a + 3 + k] = avg[k];
+          a += 10;
+        }
+    }
   }
   if (police) {
     mesh.box(0, 1.47, 0, 0.32, 0.09, 1.55, '121c32');
@@ -125,4 +160,18 @@ export function beacon() {
       );
     }
   return mesh;
+}
+
+export function waves() {
+  const m = new Batch();
+  for (let z = -120; z < 251; z += 3)
+    for (let x = -110; x < 332; x += 3) m.plane(x, -1.72, z, 3, 3, '0c3649', 2);
+  return m;
+}
+export function lamp() {
+  const m = new Batch();
+  m.box(0, 2.54, 0, 0.13, 5.1, 0.13, '344353');
+  m.box(0, 5.04, -0.7, 0.13, 0.12, 1.58, '748391');
+  m.box(0, 4.95, -1.39, 0.45, 0.13, 0.85, 'ffe3a1', 1);
+  return m;
 }

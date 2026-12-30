@@ -1,4 +1,4 @@
-import { distance } from './roads.js';
+import { distance, nodes } from './roads.js';
 // Online transition counts predict the driver's next turns. The interceptor
 // looks further ahead when a repeated pattern is found, while the first unit pursues.
 function predict(s) {
@@ -29,7 +29,14 @@ function predict(s) {
   return n;
 }
 function chase(s, c, k) {
-  const target = k ? predict(s) : s.p.dest || s.p.node;
+  const player = s.p.dest || s.p.node;
+  // The third unit cuts across to the drop, switching to pursuit on approach.
+  const target =
+    k === 2 && distance[player.id][s.goals[s.score]] > 400
+      ? nodes[s.goals[s.score]]
+      : k === 1
+        ? predict(s)
+        : player;
   let best = Infinity,
     dir;
   c.node.roads.forEach((m, d) => {

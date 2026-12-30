@@ -7,12 +7,12 @@ export function harbor() {
     floor = m.plane.bind(m);
   let seed = 71;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  floor(85, -1.9, 55, 800, 800, '0c3649', 2);
+  m.lamps = [];
   for (const [x, width] of [
     [59, 115],
     [148, 41],
   ])
-    b(x, -1.36, 55.75, width, 2.54, 93, '24344b');
+    b(x, -1.36, 74.75, width, 2.54, 131, '24344b');
   // Paint each edge once. Bridges span the unpaved channel between columns 4 and 5.
   for (const n of nodes) {
     const [x, , z] = position(n);
@@ -66,11 +66,25 @@ export function harbor() {
         }
       }
     });
-    if (n.id >= 28 || [4, 6].includes(n.id % 7)) continue;
+    if (n.id >= 42 || [4, 6].includes(n.id % 7)) continue;
     const a = x + 12.5,
       c = z + 9.5;
     b(a, 0.11, c, 16.7, 0.32, 10.7, '435268');
-    if (rand() < 0.49) {
+    if (n.id >= 28) {
+      // South quay: offices above a glass podium, with alternating setbacks.
+      const h = 8 + Math.floor(rand() * 10),
+        trim = n.id % 2 ? '66d8ed' : 'ffaa62';
+      b(a, 1.72, c, 14, 3, 8, '213654');
+      b(a, 3.24, c, 14.3, 0.14, 8.24, trim, 1);
+      b(a, h / 2 + 3.4, c, 11, h, 7, '1a304b');
+      for (let y = 4; y < h + 3; y += 1.65) {
+        for (const side of [-1, 1]) {
+          b(a + side * 5.52, y, c, 0.06, 0.32, 5.8, '5790b5', 1);
+          b(a, y, c + side * 3.52, 9, 0.32, 0.06, rand() > 0.6 ? trim : '467591', 1);
+        }
+      }
+      b(a, h + 3.43, c, 11.3, 0.21, 7.4, '3d6684');
+    } else if (rand() < 0.49) {
       const paints = ['176584', 'a94b3b', '176058', 'ad7036', '494781'];
       for (let i = -1; i <= 1; i++)
         for (const k of [-1, 1]) {
@@ -103,9 +117,7 @@ export function harbor() {
         b(a, 1.68, c + 4.05 * k, 13.9, 0.075, 0.07, '208a99', 1);
       }
     }
-    b(x + 4.7, 2.54, z + 4.7, 0.13, 5.1, 0.13, '344353');
-    b(x + 4.7, 5.04, z + 4, 0.13, 0.12, 1.58, '748391');
-    b(x + 4.7, 4.95, z + 3.31, 0.45, 0.13, 0.85, 'ffe3a1', 1);
+    m.lamps.push(x + 4.7, 0, z + 4.7, 0);
   }
   // Working port silhouette, lattice cranes, skyline and lit windows.
   for (const [x, z] of [
@@ -113,8 +125,8 @@ export function harbor() {
     [34, 1],
     [112, 5],
     [173, 46],
-    [76, 107],
-    [142, 109],
+    [76, 145],
+    [142, 147],
   ]) {
     for (const side of [-1, 1]) {
       m.beam([x + side * 4, -2, z], [x + side * 1.3, 13, z], 0.64, 'e16336');
@@ -131,11 +143,11 @@ export function harbor() {
   for (let i = 0; i < 82; i++) {
     const angle = (i / 82) * 6.283,
       x = 85 + Math.cos(angle) * (139 + rand() * 30),
-      z = 56 + Math.sin(angle) * (103 + rand() * 28);
+      z = 75 + Math.sin(angle) * (122 + rand() * 28);
     const h = 8 + rand() * 34;
     b(x, h / 2 - 2, z, 10, h, 10, '1b2b4c');
     for (let j = 3; j < h - 3; j += 3) {
-      if (rand() < 0.58) b(x, j, z - Math.sign(z - 56) * 5.04, 7.6, 0.42, 0.1, '78a3c9', 1);
+      if (rand() < 0.58) b(x, j, z - Math.sign(z - 75) * 5.04, 7.6, 0.42, 0.1, '78a3c9', 1);
       if (rand() < 0.51) b(x - Math.sign(x - 85) * 5.04, j, z, 0.1, 0.42, 6.3, 'e89265', 1);
     }
     if (h > 30) b(x, h - 1.75, z, 0.28, 0.57, 0.33, 'fd3350', 1);

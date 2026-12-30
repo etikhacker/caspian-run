@@ -6,7 +6,8 @@ import { Mixer } from './audio/mixer.js';
 const $ = (id) => document.getElementById(id);
 const audio = new Mixer();
 let mode = 'cover',
-  run = create(),
+  free = true,
+  run = create(free),
   chase = true,
   previous = 0,
   clock = 0,
@@ -18,11 +19,12 @@ try {
 } catch {}
 function visibility(playing) {
   $('screen').hidden = playing;
+  $('drive').hidden = playing || mode === 'pause';
   for (const id of ['hud', 'pause', 'cam']) $(id).hidden = !playing;
 }
 function start() {
   if (!render) return;
-  if (mode !== 'pause') run = create();
+  if (mode !== 'pause') run = create(free);
   previous = performance.now();
   accumulator = 0;
   mode = 'play';
@@ -36,6 +38,7 @@ function overlay(state) {
   mode = state;
   audio.stop();
   run.brake = false;
+  run.input.fill(false);
   visibility(false);
   const won = state === 'won',
     paused = state === 'pause';
@@ -48,7 +51,9 @@ function overlay(state) {
   $('top').textContent = paused ? 'ON' : won ? 'SHIFT' : 'RUN';
   $('bottom').textContent = paused ? 'HOLD' : won ? 'DONE' : 'OVER';
   $('copy').textContent = paused
-    ? 'Tap a turn before the junction. Boost through patrols. Deliveries refill your nitro.'
+    ? free
+      ? 'Hold W to accelerate. Steer with A and D. Slow down before turning, or hold B to slide.'
+      : 'Tap a turn before the junction. Boost through patrols. Deliveries refill your nitro.'
     : won
       ? 'Five drops in ' + run.elapsed.toFixed(1) + 's. Personal best: ' + best.toFixed(1) + 's.'
       : (run.hp ? 'Time ran out. ' : 'Caught by patrols. ') +
@@ -57,16 +62,35 @@ function overlay(state) {
   $('go').textContent = paused ? 'Resume' : 'Run again';
 }
 function turn(d) {
-  if (mode === 'play') steer(run, turnKey(d, run.p.d, chase));
+  if (mode !== 'play') return;
+  if (free) run.input[d] = true;
+  else steer(run, turnKey(d, run.p.d, chase));
 }
 function camera() {
   if (mode !== 'play') return;
   chase = !chase;
   run.queued = null;
-  run.notice = chase ? 'CHASE  /  ← → TURN RELATIVE TO CAR' : 'PORT  /  FOLLOW MAP DIRECTIONS';
+  run.notice = free
+    ? chase
+      ? 'CHASE CAMERA'
+      : 'PORT CAMERA'
+    : chase
+      ? 'CHASE  /  ← → TURN RELATIVE TO CAR'
+      : 'PORT  /  FOLLOW MAP DIRECTIONS';
   run.noteTime = 2;
 }
 $('go').onclick = start;
+$('drive').onclick = () => {
+  free = !free;
+  $('drive').textContent = free ? 'Drive: Free' : 'Drive: Assisted';
+  $('help').innerHTML =
+    (free
+      ? 'W / S &middot; Gas / Reverse &nbsp; A / D &middot; Steer &nbsp; B &middot; Drift'
+      : 'WASD / Arrows &middot; Queue turn &nbsp; B &middot; Brake') +
+    '<br>Space &middot; Boost &nbsp; C &middot; Camera &nbsp; P &middot; Pause';
+  $('brake').textContent = free ? 'Drift' : 'Brake';
+  $('drive').blur();
+};
 $('pause').onclick = () => overlay('pause');
 $('cam').onclick = camera;
 $('sound').onclick = () => {
@@ -102,19 +126,24 @@ addEventListener('keydown', (e) => {
   else if (k === 'Space') boost(run);
 });
 addEventListener('keyup', (e) => {
+  if (e.code in arrows) run.input[arrows[e.code]] = false;
   if (e.code === 'KeyB') run.brake = false;
 });
 addEventListener('blur', () => overlay('pause'));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) overlay('pause');
 });
-document.querySelectorAll('[data-dir]').forEach(
-  (btn) =>
-    (btn.onpointerdown = (e) => {
-      e.preventDefault();
-      turn(+btn.dataset.dir);
-    }),
-);
+document.querySelectorAll('[data-dir]').forEach((btn) => {
+  const d = Number(btn.dataset.dir);
+  btn.onpointerdown = (e) => {
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    turn(d);
+  };
+  btn.onlostpointercapture = () => {
+    run.input[d] = false;
+  };
+});
 $('boost').onpointerdown = (e) => {
   e.preventDefault();
   boost(run);

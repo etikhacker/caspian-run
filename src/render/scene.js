@@ -1,5 +1,15 @@
-import { vertex, fragment, skyVertex, skyFragment } from './shaders.js';
-import { minus, cross, unit, vehicle, beacon } from './geometry.js';
+import { cameraClearance } from '../core/drive.js';
+import { normalTexture, target as makeTarget } from './materials.js';
+import { Exhaust, pointVertex, pointFragment } from './particles.js';
+import {
+  vertex,
+  fragment,
+  skyVertex,
+  skyFragment,
+  depthFragment,
+  postFragment,
+} from './shaders.js';
+import { minus, cross, unit, vehicle, beacon, lamp, waves } from './geometry.js';
 import { harbor } from './port.js';
 import { nodes, position } from '../core/roads.js';
 
@@ -13,7 +23,7 @@ export function view(eye, target) {
 export function createScene(canvas) {
   const gl = canvas.getContext('webgl2', {
     alpha: false,
-    antialias: true,
+    antialias: false,
     powerPreference: 'high-performance',
   });
   if (!gl) throw Error('WebGL 2 is unavailable. Enable graphics acceleration and reload.');
@@ -36,24 +46,42 @@ export function createScene(canvas) {
     return p;
   }
   const solid = program(vertex, fragment),
-    sky = program(skyVertex, skyFragment);
-  const aspectLoc = gl.getUniformLocation(sky, 'aspect');
-  const loc = Object.fromEntries(
-    [
-      'eye',
-      'driver',
-      'camera',
-      'lens',
-      'heading',
-      'goal',
-      'time',
-      'offset',
-      'yaw',
-      'boost',
-      'sirens',
-    ].map((k) => [k, gl.getUniformLocation(solid, k)]),
-  );
-  function upload(batch) {
+    depth = program(vertex, depthFragment),
+    sky = program(skyVertex, skyFragment),
+    post = program(skyVertex, postFragment),
+    particles = program(pointVertex, pointFragment);
+  const shadow = makeTarget(gl, true),
+    scene = makeTarget(gl),
+    normal = normalTexture(gl);
+  shadow.allocate(1024, 1024);
+  const exhaust = new Exhaust();
+  const pointArray = gl.createVertexArray(),
+    pointBuffer = gl.createBuffer();
+  gl.bindVertexArray(pointArray);
+  gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, exhaust.data.byteLength, gl.DYNAMIC_DRAW);
+  [3, 4, 1].forEach((size, i) => {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, size, gl.FLOAT, false, 32, [0, 12, 28][i]);
+  });
+  const locations = new Map();
+  let current;
+  function use(p) {
+    current = p;
+    gl.useProgram(p);
+    if (!locations.has(p)) locations.set(p, new Map());
+  }
+  function u(key) {
+    const m = locations.get(current);
+    if (!m.has(key)) m.set(key, gl.getUniformLocation(current, key));
+    return m.get(key);
+  }
+  function texture(key, slot, t) {
+    gl.activeTexture(gl.TEXTURE0 + slot);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.uniform1i(u(key), slot);
+  }
+  function upload(batch, instances) {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -62,36 +90,54 @@ export function createScene(canvas) {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, size, gl.FLOAT, false, 40, i * 12);
     });
+    if (instances) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(instances), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(4);
+      gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 16, 0);
+      gl.vertexAttribDivisor(4, 1);
+    }
     const count = batch.data.length / 10;
-    return (offset = [0, 0, 0], yaw = 0) => {
-      gl.uniform3fv(loc.offset, offset);
-      gl.uniform1f(loc.yaw, yaw);
+    return (offset = [0, 0, 0], yaw = 0, wheel = 0) => {
+      gl.uniform3fv(u('offset'), offset);
+      gl.uniform1f(u('yaw'), yaw);
+      gl.uniform1f(u('wheel'), wheel);
+      gl.uniform1i(u('instanced'), instances ? 1 : 0);
       gl.bindVertexArray(vao);
-      gl.drawArrays(gl.TRIANGLES, 0, count);
+      if (instances) gl.drawArraysInstanced(gl.TRIANGLES, 0, count, instances.length / 4);
+      else gl.drawArrays(gl.TRIANGLES, 0, count);
     };
   }
-  const port = upload(harbor()),
+  const portModel = harbor(),
+    port = upload(portModel),
+    lights = upload(lamp(), portModel.lamps),
+    sea = upload(waves()),
     car = upload(vehicle(false)),
     patrol = upload(vehicle(true)),
     mark = upload(beacon());
-  gl.enable(gl.DEPTH_TEST);
+  let width = 0,
+    height = 0;
+  function fullscreen() {
+    gl.bindVertexArray(null);
+    gl.disable(gl.DEPTH_TEST);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST);
+  }
   return function render(run, time, cover, chase) {
-    const ratio = Math.min(devicePixelRatio || 1, 1.8, 1920 / Math.max(canvas.clientWidth, 1));
+    const ratio = Math.min(
+      devicePixelRatio || 1,
+      1.5,
+      1600 / Math.max(1, canvas.clientWidth),
+      1000 / Math.max(1, canvas.clientHeight),
+    );
     const w = Math.max(1, Math.round(canvas.clientWidth * ratio)),
       h = Math.max(1, Math.round(canvas.clientHeight * ratio));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+    if (width !== w || height !== h) {
+      canvas.width = width = w;
+      canvas.height = height = h;
+      scene.allocate(w, h);
     }
-    gl.viewport(0, 0, w, h);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(sky);
-    gl.uniform1f(aspectLoc, w / h);
-    gl.bindVertexArray(null);
-    gl.depthMask(false);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.depthMask(true);
-    gl.useProgram(solid);
+
     const p = run.p,
       carPos = cover ? [122.5, 0, 55.75] : position(p),
       [x, , z] = carPos,
@@ -101,10 +147,10 @@ export function createScene(canvas) {
     let eye, target, lens;
     if (cover) {
       const a = 0.89 + 0.165 * Math.sin(0.33 * time);
-      const radius = wide ? 8.4 : 10.8;
+      const radius = wide ? 7.85 : 10.8;
       eye = [
         x + Math.cos(a) * radius,
-        2.48 + 0.29 * Math.cos(time * 0.4),
+        2.06 + 0.19 * Math.cos(time * 0.4),
         z + Math.sin(a) * radius,
       ];
       target = [x, 0.85, z];
@@ -114,9 +160,12 @@ export function createScene(canvas) {
     } else if (chase) {
       const [fx, fz] = [Math.cos(yaw), Math.sin(yaw)];
       // Pull forward while cornering so the camera clears the inside warehouse.
-      const length = 8 - 3.65 * Math.abs(fx * fz * 2);
-      eye = [x - fx * length, 5.46, z - fz * length];
-      target = [x + fx * 6, 0, z + fz * 6];
+      const length = 7.3 - 1.3 * Math.abs(fx * fz * 2);
+      const clear = run.free ? cameraClearance(x, z, fx, fz, length) : length;
+      const arm = Math.max(0.25, clear - 0.36),
+        look = 6 * Math.pow(arm / length, 2.1);
+      eye = [x - fx * arm, 4.17 + (length - clear) * 0.54, z - fz * arm];
+      target = [x + fx * look, 0, z + fz * look];
       lens = [1.38 / Math.max(w / h, 0.76), 1.38, 0, 0];
     } else {
       const dist = run.boost > 0 ? 1.08 : 1;
@@ -124,21 +173,68 @@ export function createScene(canvas) {
       target = [x, 0, z];
       lens = [1.54 / Math.max(w / h, 0.7), 1.54, 0, 0.015];
     }
-    gl.uniform3fv(loc.eye, eye);
-    gl.uniform3fv(loc.driver, carPos);
-    gl.uniform3fv(loc.goal, end);
-    gl.uniformMatrix3fv(loc.camera, false, view(eye, target));
-    gl.uniform4fv(loc.lens, lens);
-    gl.uniform1f(loc.heading, yaw);
-    gl.uniform1f(loc.time, time);
-    gl.uniform1f(loc.boost, run.boost > 0 ? 1 : 0);
-    const [a, b] = run.cops.map(position);
-    gl.uniform4f(loc.sirens, a[0], a[2], b[0], b[2]);
-    port();
-    if (!cover) {
-      if (run.score < run.goals.length) mark(end, time * 1.9);
-      for (const c of run.cops) patrol(position(c), c.heading);
+    const cam = view(eye, target);
+    function cameraUniforms() {
+      gl.uniform3fv(u('eye'), eye);
+      gl.uniformMatrix3fv(u('camera'), false, cam);
+      gl.uniform4fv(u('lens'), lens);
     }
-    car(carPos, yaw);
+    function objects(isDepth) {
+      use(isDepth ? depth : solid);
+      cameraUniforms();
+      gl.uniform1i(u('depthPass'), isDepth ? 1 : 0);
+      gl.uniform3fv(u('driver'), carPos);
+      gl.uniform1f(u('time'), time);
+      if (!isDepth) {
+        gl.uniform3fv(u('goal'), end);
+        gl.uniform1f(u('heading'), yaw);
+        gl.uniform1f(u('boost'), run.boost > 0 ? 1 : 0);
+        const [a, b] = run.cops.map(position);
+        gl.uniform4f(u('sirens'), a[0], a[2], b[0], b[2]);
+        texture('shadowMap', 0, shadow.depth);
+        texture('asphaltMap', 1, normal);
+        sea();
+      }
+      port();
+      lights();
+      if (!cover) {
+        if (!isDepth && run.score < run.goals.length) mark(end, time * 1.9);
+        for (const c of run.cops) patrol(position(c), c.heading, run.elapsed * 32);
+      }
+      car(carPos, yaw, cover ? 0 : run.wheel || 0);
+    }
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.buffer);
+    gl.viewport(0, 0, 1024, 1024);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    objects(true);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, scene.buffer);
+    gl.viewport(0, 0, w, h);
+    gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
+    use(sky);
+    gl.uniform1f(u('aspect'), w / h);
+    fullscreen();
+    objects(false);
+    const count = exhaust.update(run, time, carPos, cover);
+    if (count) {
+      use(particles);
+      cameraUniforms();
+      gl.uniform1f(u('height'), h);
+      gl.bindVertexArray(pointArray);
+      gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, exhaust.data.subarray(0, count * 8));
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.depthMask(false);
+      gl.drawArrays(gl.POINTS, 0, count);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    use(post);
+    texture('scene', 0, scene.color);
+    texture('zBuffer', 1, scene.depth);
+    fullscreen();
   };
 }

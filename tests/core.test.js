@@ -8,12 +8,12 @@ const step = (s, n = 1) => {
   for (let i = 0; i < n; i++) tick(s, 1 / 120);
 };
 
-test('connected road graph and exactly three eastbound bridges', () => {
+test('connected road graph and exactly four eastbound bridges', () => {
   for (const n of nodes) {
     assert.ok(distance[n.id].every(Number.isFinite));
     n.roads.forEach((m, d) => assert.equal(m.roads[(d + 2) % 4], n));
   }
-  assert.equal(nodes.filter((n) => n.id % 7 === 4 && n.roads[0]).length, 3);
+  assert.equal(nodes.filter((n) => n.id % 7 === 4 && n.roads[0]).length, 4);
 });
 test('all five beacons are reachable under live pursuit', () => {
   const s = create();

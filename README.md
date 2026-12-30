@@ -1,8 +1,8 @@
 # Caspian Run
 
-**Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.2**
+**Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.3**
 
-Drive a custom orange coupe across a night harbor. Five drops, three bridges, ninety seconds. A pursuit car follows you while an interceptor tries to learn where you will turn.
+Drive a custom orange coupe across a night harbor. Five drops, four bridges, ninety seconds. A pursuit car follows you while an interceptor tries to learn where you will turn.
 
 ![Caspian GT on the bridge, rendered from the game's 3D scene](docs/bridge.jpg)
 
@@ -20,20 +20,21 @@ Open [the local game](http://127.0.0.1:5173/). Serve the folder over HTTP so the
 
 ## First run
 
-Start the shift and drive straight to the first diamond. The coupe accelerates automatically. Tap a direction **before** a junction to queue your next legal turn. If the road ends, choose a new direction. Follow the amber line on the north-up map. Avoid red markers and watch for the pink interception prediction.
+Hold **W** to reach the first diamond. Follow the amber route on the north-up radar. Red markers indicate patrols. A pink dot shows a learned interception prediction. Slow down before sharp turns and change bridges to avoid ambushes.
 
 | Action | Input |
 | --- | --- |
 | Start, resume or retry | Enter |
-| Turn in chase view | A / D or left / right relative to the car |
-| Continue forward or reverse | W / S or up / down in chase view |
-| Switch to overhead map controls | C or Camera |
-| Select a compass direction in overhead view | WASD or arrow keys |
-| Brake | Hold B |
+| Accelerate / brake and reverse | W / S or up / down |
+| Steer left / right | A / D or left / right |
+| Handbrake drift | Hold B while steering |
+| Switch camera | C or Camera |
 | Boost through a patrol | Space |
 | Pause or resume | P or Escape |
 
-Touch buttons are provided for mobile devices. Landscape is recommended. Nitro takes five seconds to recharge and each drop refills it immediately. Three collisions end the run. A third unit arrives after your third drop. Your fastest finish stays on this device.
+**Drive: Free** is the default. Steering stays relative to the car in both cameras. For assisted driving, click the drive selector before starting. The coupe will accelerate automatically. Tap a direction before a junction to queue your turn, relative to the car in chase view and to the map overhead. Hold B to brake.
+
+Touch buttons are provided for mobile devices. Landscape is recommended. Nitro takes five seconds to recharge and each drop refills it immediately. Three collisions end the run. A third unit tries to guard the delivery zone after your third drop. Your fastest finish stays on this device.
 
 ![Chase view without the HUD](docs/chase.jpg)
 
@@ -56,11 +57,20 @@ The interceptor records counts of outgoing directions at each junction and weigh
 
 OpenAI Codex assisted with game design, programming, Blender scripting and tests. ElevenLabs generated the original nitro effect in `assets/nitro.mp3` using the Sound Effects v2 model. The selected take was trimmed and faded for the boost. Other sound effects and the engine are synthesized locally. There is no music track or live inference API.
 
+## Graphics
+
+The original Caspian GT is built in Blender. The browser animates its wheels from distance traveled. The harbor has 49 junctions, a container yard, warehouses, a southern business district and four bridges.
+
+- The water mesh uses vertex displacement with analytic wave normals. Seven octaves of periodic procedural noise produce a tileable normal and height map for wet pavement.
+- The lighting model uses a metallic-roughness GGX BRDF, analytic environment highlights and a 1024 x 1024 directional shadow map with 3 x 3 PCF.
+- Height fog uses approximate Rayleigh and Mie scattering. The final pass combines depth-based screen-space ambient occlusion, glow, split-tone color grading and a filmic curve.
+- Street lamps share an instanced mesh. A pool of 160 particles handles exhaust, skid smoke and sparks.
+
 ## Model and builds
 
 ![Original car rendered in Blender](docs/model.jpg)
 
-Open [CaspianGT.blend](assets/CaspianGT.blend) in Blender to inspect the 89 objects. The runtime uses millimetre-quantized vertices in `assets/coupe.js`. To regenerate both files from the procedural source, run the command below from the repository root. **This overwrites the model and export.** Back up manual Blender edits first.
+Open [CaspianGT.blend](assets/CaspianGT.blend) in Blender to inspect the body panels, lights, rims and trim. The runtime uses millimetre-quantized vertices in `assets/coupe.js`. To regenerate both files from the procedural source, run the command below from the repository root. **This overwrites the model and export.** Back up manual Blender edits first.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python tools/build_car.py
@@ -72,4 +82,4 @@ Blender 5.3.1 was used for authoring. Only the last two commands are needed to t
 
 ## Prototype scope
 
-One handcrafted port and one route. Steering is assisted on a road graph with acceleration, braking and queued turns. The preview frames show the 3D scene rendered offscreen, without the HTML interface. Browser and mobile playtesting remain outstanding.
+One port and one delivery sequence. Free driving uses arcade tire grip and road boundaries. Atmospheric scattering and occlusion are real-time approximations. The game previews show the 3D scene rendered offscreen without the HTML interface. Interactive browser and mobile playtesting remain outstanding.

@@ -21,8 +21,8 @@
         </p>
         <button id="go" disabled>Loading</button>
         <p id="help">
-          WASD / Arrows · Turn &nbsp; Space · Boost &nbsp; B · Brake<br />C · Camera &nbsp; P ·
-          Pause &nbsp; Enter · Start
+          W / S &middot; Gas / Reverse &nbsp; A / D &middot; Steer &nbsp; B &middot; Drift<br />
+          Space &middot; Boost &nbsp; C &middot; Camera &nbsp; P &middot; Pause
         </p>
       </section>
       <section id="hud" hidden>
@@ -53,11 +53,12 @@
             ><button data-dir="1" aria-label="Down">↓</button
             ><button data-dir="0" aria-label="Right">→</button>
           </div>
-          <div><button id="brake">Brake</button><button id="boost">Boost</button></div>
+          <div><button id="brake">Drift</button><button id="boost">Boost</button></div>
         </div>
       </section>
       <nav>
         <button id="cam" hidden>Camera</button><button id="pause" hidden>Pause</button
+        ><button id="drive" title="Switch driving mode">Drive: Free</button
         ><button id="sound">Audio on</button>
       </nav>
       <p id="error" role="alert" hidden>
