@@ -1,6 +1,6 @@
 # Caspian Run
 
-**Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.3**
+**Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.3.2**
 
 Drive a custom orange coupe across a night harbor. Five drops, four bridges, ninety seconds. A pursuit car follows you while an interceptor tries to learn where you will turn.
 
@@ -29,12 +29,12 @@ Hold **W** to reach the first diamond. Follow the amber route on the north-up ra
 | Steer left / right | A / D or left / right |
 | Handbrake drift | Hold B while steering |
 | Switch camera | C or Camera |
-| Boost through a patrol | Space |
+| Boost to shove a patrol aside | Space |
 | Pause or resume | P or Escape |
 
 **Drive: Free** is the default. Steering stays relative to the car in both cameras. For assisted driving, click the drive selector before starting. The coupe will accelerate automatically. Tap a direction before a junction to queue your turn, relative to the car in chase view and to the map overhead. Hold B to brake.
 
-Touch buttons are provided for mobile devices. Landscape is recommended. Nitro takes five seconds to recharge and each drop refills it immediately. Three collisions end the run. A third unit tries to guard the delivery zone after your third drop. Your fastest finish stays on this device.
+Touch buttons are provided for mobile devices. Landscape is recommended. Nitro takes five seconds to recharge and each drop refills it immediately. Three damaging collisions end the run. Nitro and the short damage cooldown prevent hull damage, but cars still make physical contact. A third unit tries to guard the delivery zone after your third drop. Your fastest finish stays on this device.
 
 ![Chase view without the HUD](docs/chase.jpg)
 

@@ -46,7 +46,11 @@ test('charge, temporary protection and a fatal collision', () => {
   step(s);
   assert.equal(s.hp, 1);
   assert.ok(s.charge < 0.01);
+  assert.ok(Math.hypot(s.p.x - s.cops[0].x, s.p.y - s.cops[0].y) > 18);
   s.boost = 0;
+  step(s);
+  assert.equal(s.hp, 1); // the first contact has already been resolved
+  s.cops[0] = { ...s.p, x: s.p.x + 40, heading: Math.PI, d: 2, node: nodes[15], dest: nodes[14] };
   step(s);
   assert.equal(s.status, 'lost');
 });

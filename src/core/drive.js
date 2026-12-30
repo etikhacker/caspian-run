@@ -35,7 +35,6 @@ export function drive(s, dt, record) {
   p.x = px;
   p.y = py;
   s.speed = Math.hypot(s.vx, s.vy) / SCALE;
-  s.wheel += (Math.sign(forward) * s.speed * SCALE * dt) / 0.391;
 
   // Convert the physical location back to a directed edge for navigation and AI.
   const { a, b, d } = project(px, py, 0).road;

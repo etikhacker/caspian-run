@@ -22,7 +22,8 @@ layout(location=2) in vec3 color;
 layout(location=3) in float flag;
 layout(location=4) in vec4 instance;
 uniform vec3 offset;
-uniform float yaw,wheel,front,lean;
+uniform float yaw,front,lean,rear;
+uniform vec4 spinAngles;
 uniform bool instanced,depthPass;
 ` +
   projection +
@@ -36,14 +37,17 @@ void main(){
   mat3 model=mat3(c,0.,s,0.,1.,0.,-s,0.,c);
   vec3 local=point,n=normal;
   kind=int(flag+.5);
-  if(kind==8){
+  if(kind==8||kind==9){
+    int index=(point.x>0.?2:0)+(point.z>0.?1:0);
+    float wheel=spinAngles[index];
     vec2 hub=vec2(sign(point.x)*1.46,.391);
     mat2 roll=mat2(cos(wheel),-sin(wheel),sin(wheel),cos(wheel));
     local.xy=roll*(local.xy-hub)+hub;
     n.xy=roll*n.xy;
-    if(point.x>0.){
-      vec2 center=vec2(1.46,sign(point.z)*.94);
-      mat2 steer=mat2(cos(front),sin(front),-sin(front),cos(front));
+    {
+      float angle=point.x>0.?front:rear;
+      vec2 center=vec2(hub.x,sign(point.z)*.94);
+      mat2 steer=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
       local.xz=steer*(local.xz-center)+center;
       n.xz=steer*n.xz;
     }
@@ -150,6 +154,7 @@ void main(){
     if(kind==3)lit+=albedo*.36;
   }
   if(kind==1)lit=albedo*2.5;
+  if(kind==9)lit+=albedo*.95;
   if(kind==5||kind==6)lit=albedo*(1.65+sin(time*15.+float(kind)*3.14)*1.5);
   if(kind==2){
     float glint=pow(max(dot(r,normalize(vec3(.5,.31,-.8))),0.),34.);

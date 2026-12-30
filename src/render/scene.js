@@ -1,3 +1,4 @@
+import { interpolateSpin } from '../core/wheels.js';
 import { sample } from '../core/handling.js';
 import { normalTexture, target as makeTarget } from './materials.js';
 import { Exhaust, pointVertex, pointFragment } from './particles.js';
@@ -98,10 +99,12 @@ export function createScene(canvas) {
       gl.vertexAttribDivisor(4, 1);
     }
     const count = batch.data.length / 10;
-    return (offset = [0, 0, 0], yaw = 0, wheel = 0, front = 0, lean = 0) => {
+    const parked = [0, 0, 0, 0];
+    return (offset = [0, 0, 0], yaw = 0, spin = parked, front = 0, lean = 0, rear = 0) => {
       gl.uniform3fv(u('offset'), offset);
       gl.uniform1f(u('yaw'), yaw);
-      gl.uniform1f(u('wheel'), wheel);
+      gl.uniform4fv(u('spinAngles'), spin);
+      gl.uniform1f(u('rear'), rear);
       gl.uniform1f(u('front'), front);
       gl.uniform1f(u('lean'), lean);
       gl.uniform1i(u('instanced'), instances ? 1 : 0);
@@ -144,6 +147,16 @@ export function createScene(canvas) {
       carPos = cover ? [122.5, 0, 55.75] : position(p),
       [x, , z] = carPos,
       yaw = p.heading;
+    const units = run.cops.map((c) => {
+      const prev = c.previous || c;
+      const blend = (key) => prev[key] + alpha * (c[key] - prev[key]);
+      return {
+        x: blend('x'),
+        y: blend('y'),
+        heading: blend('heading'),
+        spin: interpolateSpin(c, prev, alpha),
+      };
+    });
     const end = position(nodes[run.goals[run.score] ?? run.goals.at(-1)]);
     const wide = w / h > 1.08;
     let eye, target, lens;
@@ -189,7 +202,7 @@ export function createScene(canvas) {
         gl.uniform3fv(u('goal'), end);
         gl.uniform1f(u('heading'), yaw);
         gl.uniform1f(u('boost'), run.boost > 0 ? 1 : 0);
-        const [a, b] = run.cops.map(position);
+        const [a, b] = units.map(position);
         gl.uniform4f(u('sirens'), a[0], a[2], b[0], b[2]);
         texture('shadowMap', 0, shadow.depth);
         texture('asphaltMap', 1, normal);
@@ -201,9 +214,9 @@ export function createScene(canvas) {
       if (!isDepth) gl.uniform1i(u('cutaway'), 0);
       if (!cover) {
         if (!isDepth && run.score < run.goals.length) mark(end, time * 1.9);
-        for (const c of run.cops) patrol(position(c), c.heading, run.elapsed * 32);
+        for (const c of units) patrol(position(c), c.heading, c.spin);
       }
-      car(carPos, yaw, cover ? 0 : p.wheel, p.frontAngle, p.lean);
+      car(carPos, yaw, p.spin, p.frontAngle, p.lean, p.rearAngle);
     }
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);

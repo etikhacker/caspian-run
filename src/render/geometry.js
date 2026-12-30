@@ -125,6 +125,37 @@ export function vehicle(police) {
         }
     }
   }
+  // Asymmetric rim stripe and tread blocks break the repeating spoke pattern.
+  for (const axle of [-1.46, 1.46])
+    for (const side of [-1, 1]) {
+      const at = (angle, r, z) => [
+        axle + Math.cos(angle) * r,
+        0.391 + Math.sin(angle) * r,
+        z * side,
+      ];
+      for (let i = 0; i < 6; i++) {
+        const a = i * 0.09,
+          b = a + 0.09;
+        mesh.polygon(
+          [at(a, 0.274, 1.064), at(a, 0.326, 1.064), at(b, 0.326, 1.064), at(b, 0.274, 1.064)],
+          police ? '66cdff' : 'ff922c',
+          9,
+        );
+      }
+      for (let i = 0; i < 23; i++) {
+        const a = (i * Math.PI * 2) / 23;
+        mesh.polygon(
+          [
+            at(a, 0.393, 0.815),
+            at(a + 0.04, 0.393, 0.815),
+            at(a + 0.11, 0.393, 0.992),
+            at(a + 0.07, 0.393, 0.992),
+          ],
+          '374153',
+          8,
+        );
+      }
+    }
   if (police) {
     mesh.box(0, 1.47, 0, 0.32, 0.09, 1.55, '121c32');
     for (const k of [-1, 1])

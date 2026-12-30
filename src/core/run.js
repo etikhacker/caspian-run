@@ -1,3 +1,5 @@
+import { movePatrol, resolveContacts } from './contact.js';
+import { wheels } from './wheels.js';
 import { follow, pose } from './handling.js';
 import { drive } from './drive.js';
 import { dx, dy, nodes } from './roads.js';
@@ -5,6 +7,7 @@ import { chase } from './patrol.js';
 const car = (i, d) => ({
   x: nodes[i].x,
   y: nodes[i].y,
+  spin: [0, 0, 0, 0],
   node: nodes[i],
   dest: null,
   prev: null,
@@ -24,6 +27,7 @@ function create(free = false) {
     steering: 0,
     yawRate: 0,
     frontAngle: 0,
+    rearAngle: 0,
     lean: 0,
     cameraYaw: 0,
     arm: 6.94,
@@ -226,24 +230,28 @@ function tick(s, dt) {
     const turn = Math.atan2(2.92 * s.yawRate, Math.max(4, s.speed / 8));
     s.frontAngle += (turn - s.frontAngle) * (1 - Math.exp(-dt * 16));
     if (!s.p.dest && !s.p.node.roads[s.p.d] && s.queued === null) s.speed = 0;
-    s.wheel += (s.speed * dt) / 8 / 0.391;
   }
-  follow(s, dt);
-  if (s.status === 'won') return;
-  for (const [i, c] of s.cops.entries()) {
-    step(s, c, 102 + s.score * 9 + (i === 1 ? 9 : 0), dt, i);
-    if (s.protect <= 0 && s.boost <= 0 && Math.hypot(c.x - s.p.x, c.y - s.p.y) < 32) {
-      s.hp--;
-      s.impact = 0.18;
-      s.protect = 2.7;
-      s.charge = 1;
-      s.events.push('hit');
-      notice(s, 'HIT   /   BOOST TO ESCAPE');
-      if (!s.hp) {
-        s.status = 'lost';
-        return;
-      }
+  if (s.status === 'playing') {
+    for (const [i, c] of s.cops.entries()) {
+      movePatrol(s, c, 102 + s.score * 9 + (i === 1 ? 9 : 0), dt, i, step);
     }
+  } else {
+    for (const c of s.cops) c.previous = { x: c.x, y: c.y, heading: c.heading, spin: c.spin };
   }
+  const hit = resolveContacts(s);
+  if (s.status === 'playing' && hit && s.protect <= 0 && s.boost <= 0) {
+    s.hp--;
+    s.protect = 2.7;
+    s.charge = 1;
+    s.events.push('hit');
+    notice(s, 'HIT   /   BOOST TO ESCAPE');
+    if (!s.hp) s.status = 'lost';
+  }
+  for (const c of s.cops) wheels(c, c.previous);
+  // Subtle low-speed rear steering, neutral at highway speed.
+  s.rearAngle = -0.12 * s.frontAngle * Math.max(0, 1 - s.speed / 144);
+  wheels(s.p, s.previous, s.frontAngle, s.rearAngle);
+  s.wheel = (s.p.spin[0] + s.p.spin[1]) * 0.5;
+  follow(s, dt);
 }
 export { create, steer, boost, tick };

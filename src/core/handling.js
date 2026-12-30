@@ -1,3 +1,4 @@
+import { interpolateSpin } from './wheels.js';
 import { SCALE, cameraClearance } from './roads.js';
 
 const approach = (a, b, dt, tau) => a + (b - a) * -Math.expm1(-dt / tau);
@@ -42,7 +43,8 @@ export function pose(s) {
     x: s.p.x,
     y: s.p.y,
     heading: s.p.heading,
-    wheel: s.wheel,
+    spin: s.p.spin,
+    rearAngle: s.rearAngle,
     frontAngle: s.frontAngle,
     lean: s.lean,
     cameraYaw: s.cameraYaw,
@@ -55,7 +57,8 @@ export function sample(s, alpha) {
   const current = pose(s);
   if (s.previous && alpha < 1) {
     for (const key in current)
-      current[key] = s.previous[key] + (current[key] - s.previous[key]) * alpha;
+      if (key !== 'spin') current[key] = s.previous[key] + (current[key] - s.previous[key]) * alpha;
   }
+  current.spin = interpolateSpin(s.p, s.previous, alpha);
   return current;
 }

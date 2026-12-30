@@ -53,7 +53,7 @@ function overlay(state) {
   $('copy').textContent = paused
     ? free
       ? 'Hold W to accelerate. Steer with A and D. Slow down before turning, or hold B to slide.'
-      : 'Tap a turn before the junction. Boost through patrols. Deliveries refill your nitro.'
+      : 'Tap a turn before the junction. Boost to push patrols aside. Deliveries refill your nitro.'
     : won
       ? 'Five drops in ' + run.elapsed.toFixed(1) + 's. Personal best: ' + best.toFixed(1) + 's.'
       : (run.hp ? 'Time ran out. ' : 'Caught by patrols. ') +
