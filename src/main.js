@@ -170,7 +170,7 @@ function loop(now) {
     drawHud(run, chase);
     if (run.status !== 'playing') overlay(run.status);
   }
-  render(run, clock, mode === 'cover', chase);
+  render(run, clock, mode === 'cover', chase, mode === 'play' ? accumulator * 120 : 1);
   requestAnimationFrame(loop);
 }
 function fail(error) {

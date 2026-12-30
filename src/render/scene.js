@@ -1,4 +1,4 @@
-import { cameraClearance } from '../core/drive.js';
+import { sample } from '../core/handling.js';
 import { normalTexture, target as makeTarget } from './materials.js';
 import { Exhaust, pointVertex, pointFragment } from './particles.js';
 import {
@@ -98,10 +98,12 @@ export function createScene(canvas) {
       gl.vertexAttribDivisor(4, 1);
     }
     const count = batch.data.length / 10;
-    return (offset = [0, 0, 0], yaw = 0, wheel = 0) => {
+    return (offset = [0, 0, 0], yaw = 0, wheel = 0, front = 0, lean = 0) => {
       gl.uniform3fv(u('offset'), offset);
       gl.uniform1f(u('yaw'), yaw);
       gl.uniform1f(u('wheel'), wheel);
+      gl.uniform1f(u('front'), front);
+      gl.uniform1f(u('lean'), lean);
       gl.uniform1i(u('instanced'), instances ? 1 : 0);
       gl.bindVertexArray(vao);
       if (instances) gl.drawArraysInstanced(gl.TRIANGLES, 0, count, instances.length / 4);
@@ -123,7 +125,7 @@ export function createScene(canvas) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
   }
-  return function render(run, time, cover, chase) {
+  return function render(run, time, cover, chase, alpha = 1) {
     const ratio = Math.min(
       devicePixelRatio || 1,
       1.5,
@@ -138,7 +140,7 @@ export function createScene(canvas) {
       scene.allocate(w, h);
     }
 
-    const p = run.p,
+    const p = sample(run, alpha),
       carPos = cover ? [122.5, 0, 55.75] : position(p),
       [x, , z] = carPos,
       yaw = p.heading;
@@ -158,13 +160,11 @@ export function createScene(canvas) {
         ? [Math.min(1.56, 2.5 / (w / h)), 2.5, 0.395, -0.095]
         : [2.67, (2.67 * w) / h, 0, 0.16];
     } else if (chase) {
-      const [fx, fz] = [Math.cos(yaw), Math.sin(yaw)];
-      // Pull forward while cornering so the camera clears the inside warehouse.
-      const length = 7.3 - 1.3 * Math.abs(fx * fz * 2);
-      const clear = run.free ? cameraClearance(x, z, fx, fz, length) : length;
-      const arm = Math.max(0.25, clear - 0.36),
-        look = 6 * Math.pow(arm / length, 2.1);
-      eye = [x - fx * arm, 4.17 + (length - clear) * 0.54, z - fz * arm];
+      const fx = Math.cos(p.cameraYaw),
+        fz = Math.sin(p.cameraYaw);
+      const arm = p.arm,
+        look = (5.5 * arm) / 6.94;
+      eye = [x - fx * arm, 4.17 + (6.94 - arm) * 0.48, z - fz * arm];
       target = [x + fx * look, 0, z + fz * look];
       lens = [1.38 / Math.max(w / h, 0.76), 1.38, 0, 0];
     } else {
@@ -195,13 +195,15 @@ export function createScene(canvas) {
         texture('asphaltMap', 1, normal);
         sea();
       }
+      if (!isDepth) gl.uniform1i(u('cutaway'), chase && !cover ? 1 : 0);
       port();
       lights();
+      if (!isDepth) gl.uniform1i(u('cutaway'), 0);
       if (!cover) {
         if (!isDepth && run.score < run.goals.length) mark(end, time * 1.9);
         for (const c of run.cops) patrol(position(c), c.heading, run.elapsed * 32);
       }
-      car(carPos, yaw, cover ? 0 : run.wheel || 0);
+      car(carPos, yaw, cover ? 0 : p.wheel, p.frontAngle, p.lean);
     }
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);

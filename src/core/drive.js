@@ -1,43 +1,8 @@
-import { nodes, SCALE } from './roads.js';
+import { turnCar } from './handling.js';
+import { nodes, SCALE, project } from './roads.js';
 
-// Road rectangles overlap at junctions. Keep a car-width clearance at the outer curbs.
-const edges = [];
-for (const a of nodes)
-  a.roads.forEach((b, d) => {
-    if (d < 2) edges.push({ a, b, d });
-  });
+export { cameraClearance } from './roads.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
-function project(x, y, pad) {
-  let best = Infinity,
-    road,
-    px,
-    py;
-  for (const e of edges) {
-    const u = clamp(x, e.a.x - pad, e.b.x + pad),
-      v = clamp(y, e.a.y - pad, e.b.y + pad);
-    const cost = (x - u) ** 2 + (y - v) ** 2;
-    if (cost < best) {
-      best = cost;
-      road = e;
-      px = u;
-      py = v;
-      if (cost === 0) break;
-    }
-  }
-  return { road, px, py, error: best };
-}
-
-// Raise the chase camera when reversing into an alley or rotating beside a wall.
-export function cameraClearance(x, z, fx, fz, length) {
-  for (let r = 0.5; r < length; r += 0.25) {
-    const u = (x - r * fx) / SCALE,
-      v = (z - r * fz) / SCALE;
-    if (u < nodes[0].x || v < nodes[0].y || u > nodes.at(-1).x || v > nodes.at(-1).y) continue;
-    if (u > nodes[4].x && u < nodes[5].x) continue;
-    if (project(u, v, 0).error > 31 * 31) return r;
-  }
-  return length;
-}
 
 export function drive(s, dt, record) {
   const p = s.p,
@@ -54,12 +19,11 @@ export function drive(s, dt, record) {
   forward *= Math.exp(-drag * dt);
   if (s.boost <= 0) forward = Math.min(forward, 23 + Math.max(0, forward - 23) * Math.exp(-3 * dt));
   if (!throttle && s.boost <= 0 && Math.abs(forward) < 0.1) forward = 0;
-  side *= Math.exp(-(s.brake ? 2.4 : 16) * dt);
+  side *= Math.exp(-(s.brake ? 2.4 : 18) * dt);
   s.slip = Math.abs(side) / Math.max(7, Math.abs(forward));
-  const steer = Number(right) - Number(left);
-  const rate =
-    ((s.brake ? 4.3 : 2.8) * clamp(forward / 5, -1, 1)) / (1 + 0.019 * Math.abs(forward));
-  p.heading += steer * rate * dt;
+  turnCar(s, forward, dt);
+  // Scrub speed progressively in tight corners so a held turn can follow a narrow street.
+  forward *= Math.exp(-0.135 * s.yawRate * s.yawRate * dt);
   s.vx = fx * forward - fy * side;
   s.vy = fy * forward + fx * side;
   const x = p.x + (s.vx * dt) / SCALE,

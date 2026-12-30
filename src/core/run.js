@@ -1,3 +1,4 @@
+import { follow, pose } from './handling.js';
 import { drive } from './drive.js';
 import { dx, dy, nodes } from './roads.js';
 import { chase } from './patrol.js';
@@ -19,6 +20,15 @@ function create(free = false) {
     vx: 0,
     vy: 0,
     wheel: 0,
+    arc: null,
+    steering: 0,
+    yawRate: 0,
+    frontAngle: 0,
+    lean: 0,
+    cameraYaw: 0,
+    arm: 6.94,
+    armVelocity: 0,
+    previous: null,
     impact: 0,
     slip: 0,
     lastEdge: null,
@@ -46,6 +56,10 @@ function create(free = false) {
 function steer(s, d) {
   const p = s.p;
   if (s.status !== 'playing' || s.free) return;
+  if (s.arc) {
+    if (d !== s.arc.exit) s.queued = d;
+    return;
+  }
   if (p.dest && d === (p.d + 2) % 4) {
     [p.node, p.dest] = [p.dest, p.node];
     p.d = d;
@@ -85,9 +99,41 @@ function record(s, n, dir) {
   s.traffic[n.id][dir]++;
   s.traffic[n.roads[dir].id][(dir + 2) % 4]++;
 }
+// A queued right-angle turn joins the two straight lanes tangentially.
+// Switch the route and count the delivery only once, at the arc midpoint.
+function bend(s, c, left) {
+  const arc = s.arc;
+  const amount = Math.min(left, arc.radius * (Math.PI / 2 - arc.angle));
+  arc.angle = Math.min(Math.PI / 2, arc.angle + amount / arc.radius);
+  const along = arc.radius * (Math.sin(arc.angle) - 1);
+  const across = arc.radius * (1 - Math.cos(arc.angle));
+  c.x = arc.center.x + dx[arc.entry] * along + dx[arc.exit] * across;
+  c.y = arc.center.y + dy[arc.entry] * along + dy[arc.exit] * across;
+  c.heading = arc.heading + arc.sign * arc.angle;
+  if (arc.angle >= Math.PI / 4 && c.dest === arc.center) {
+    c.prev = c.node;
+    c.node = arc.center;
+    c.d = arc.exit;
+    c.dest = c.node.roads[c.d];
+    record(s, c.node, c.d);
+    if (c.node.id === s.goals[s.score]) deliver(s);
+  }
+  if (arc.angle >= Math.PI / 2 - 1e-8) {
+    c.x = arc.center.x + dx[arc.exit] * arc.radius;
+    c.y = arc.center.y + dy[arc.exit] * arc.radius;
+    s.arc = null;
+  }
+  return left - amount;
+}
+
 function step(s, c, speed, dt, k) {
   let left = speed * dt;
-  while (left > 0) {
+  while (left > 1e-8) {
+    if (k < 0 && s.arc) {
+      left = bend(s, c, left);
+      if (s.status === 'won') return;
+      continue;
+    }
     if (!c.dest) {
       const d = k < 0 ? playerTurn(s, c) : chase(s, c, k);
       if (d === undefined) break;
@@ -95,6 +141,32 @@ function step(s, c, speed, dt, k) {
       c.dest = c.node.roads[d];
     }
     const remaining = Math.hypot(c.dest.x - c.x, c.dest.y - c.y);
+    if (
+      k < 0 &&
+      s.queued !== null &&
+      c.dest.roads[s.queued] &&
+      c.d % 2 !== s.queued % 2 &&
+      remaining > 16
+    ) {
+      const radius = Math.min(60, remaining);
+      if (remaining - left <= radius) {
+        const straight = remaining - radius;
+        c.x += dx[c.d] * straight;
+        c.y += dy[c.d] * straight;
+        left -= straight;
+        s.arc = {
+          center: c.dest,
+          entry: c.d,
+          exit: s.queued,
+          angle: 0,
+          radius,
+          heading: c.heading,
+          sign: (s.queued - c.d + 4) % 4 === 1 ? 1 : -1,
+        };
+        s.queued = null;
+        continue;
+      }
+    }
     const amount = Math.min(left, remaining);
     c.x += dx[c.d] * amount;
     c.y += dy[c.d] * amount;
@@ -109,8 +181,10 @@ function step(s, c, speed, dt, k) {
       }
     }
   }
+  if (k < 0 && s.arc) return;
   const a = (c.d * Math.PI) / 2 - c.heading;
-  c.heading += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 12);
+  const error = Math.atan2(Math.sin(a), Math.cos(a));
+  c.heading += Math.max(-4.5 * dt, Math.min(4.5 * dt, error * (1 - Math.exp(-dt * 12))));
 }
 function deliver(s) {
   s.score++;
@@ -125,6 +199,7 @@ function deliver(s) {
 }
 function tick(s, dt) {
   if (s.status !== 'playing') return;
+  s.previous = pose(s);
   s.elapsed += dt;
   s.time = Math.max(0, s.time - dt);
   if (s.time <= 0) {
@@ -145,10 +220,15 @@ function tick(s, dt) {
     const acceleration = s.boost > 0 ? 890 : s.brake ? 365 : 230;
     s.speed +=
       Math.sign(requested - s.speed) * Math.min(Math.abs(requested - s.speed), acceleration * dt);
+    if (s.arc) s.speed = Math.min(s.speed, Math.max(90, s.arc.radius * 3.2));
     step(s, s.p, s.speed, dt, -1);
+    s.yawRate = (s.p.heading - s.previous.heading) / dt;
+    const turn = Math.atan2(2.92 * s.yawRate, Math.max(4, s.speed / 8));
+    s.frontAngle += (turn - s.frontAngle) * (1 - Math.exp(-dt * 16));
     if (!s.p.dest && !s.p.node.roads[s.p.d] && s.queued === null) s.speed = 0;
     s.wheel += (s.speed * dt) / 8 / 0.391;
   }
+  follow(s, dt);
   if (s.status === 'won') return;
   for (const [i, c] of s.cops.entries()) {
     step(s, c, 102 + s.score * 9 + (i === 1 ? 9 : 0), dt, i);

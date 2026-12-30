@@ -22,7 +22,7 @@ layout(location=2) in vec3 color;
 layout(location=3) in float flag;
 layout(location=4) in vec4 instance;
 uniform vec3 offset;
-uniform float yaw,wheel;
+uniform float yaw,wheel,front,lean;
 uniform bool instanced,depthPass;
 ` +
   projection +
@@ -41,6 +41,17 @@ void main(){
     mat2 roll=mat2(cos(wheel),-sin(wheel),sin(wheel),cos(wheel));
     local.xy=roll*(local.xy-hub)+hub;
     n.xy=roll*n.xy;
+    if(point.x>0.){
+      vec2 center=vec2(1.46,sign(point.z)*.94);
+      mat2 steer=mat2(cos(front),sin(front),-sin(front),cos(front));
+      local.xz=steer*(local.xz-center)+center;
+      n.xz=steer*n.xz;
+    }
+  }else if(lean!=0.){
+    // Suspension roll about the chassis center, leaving the tires planted.
+    mat2 tilt=mat2(cos(lean),-sin(lean),sin(lean),cos(lean));
+    local.yz=tilt*(local.yz-vec2(.39,0.))+vec2(.39,0.);
+    n.yz=tilt*n.yz;
   }
   if(kind==2){
     float a=local.x*.55+time*1.51,b=local.z*.64-time;
@@ -63,6 +74,7 @@ precision highp int;
 in vec3 world,base,face;
 flat in int kind;
 uniform vec3 goal;
+uniform bool cutaway;
 uniform vec4 sirens;
 uniform float heading,boost;
 uniform highp sampler2D shadowMap;
@@ -105,6 +117,12 @@ vec3 atmosphere(vec3 c,float d,vec3 ray){
 }
 void main(){
   vec3 ray=world-eye,v=-normalize(ray);
+  // Cut away only foreground port geometry obscuring the chase camera.
+  if(cutaway && world.y>.2){
+    vec3 sight=driver+vec3(0.,.65,0.)-eye;
+    float t=dot(ray,sight)/dot(sight,sight);
+    if(t>0. && t<.98 && length(ray-sight*t)<2.6)discard;
+  }
   vec3 n=normalize(dot(face,v)<0.?-face:face);
   float rough=.65,metal=.08;
   vec3 albedo=pow(base,vec3(2.2));
