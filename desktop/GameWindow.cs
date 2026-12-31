@@ -77,7 +77,7 @@ internal sealed class GameWindow : Form
         var request = args.Request;
         string file = "";
         if (request.Method == "GET" && request.Uri.StartsWith(Origin, StringComparison.Ordinal)) {
-            file = request.Uri.Substring(Origin.Length);
+            file = request.Uri.Substring(Origin.Length).Split('?', '#')[0];
             if (file.Length == 0) file = "index.html";
         }
         var key = "game/" + file;

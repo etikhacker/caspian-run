@@ -10,12 +10,12 @@ import {
   depthFragment,
   postFragment,
 } from './shaders.js';
-import { minus, cross, unit, vehicle, beacon, lamp } from './geometry.js';
-import { dashboard, fleetModels, launches } from './night.js';
-import { cityShore, quayDetails, facade, sea as denseSea } from './waterfront.js';
-import { launch } from './channel.js';
+import { minus, cross, unit, vehicle, beacon, lamp } from './geometry.js?v=0.8.0';
+import { dashboard, fleetModels, launches } from './night.js?v=0.8.0';
+import { sea as denseSea } from './waterfront.js?v=0.8.0';
+import { launch } from './channel.js?v=0.8.0';
 import { Skids } from './skids.js';
-import { harbor } from './port.js';
+import { harbor } from './port.js?v=0.8.0';
 import { nodes, position } from '../core/roads.js';
 
 export function view(eye, target) {
@@ -127,10 +127,7 @@ export function createScene(canvas,models) {
       } else gl.drawArrays(gl.TRIANGLES, 0, count);
     };
   }
-  const portModel = harbor({skyline:false});
-  cityShore(portModel);
-  quayDetails(portModel);
-  for(const [name,part] of Object.entries(portModel.buildings)) facade(name,part.mesh);
+  const portModel = harbor();
   const interior=dashboard(models,upload);
   const fleet=fleetModels(models,upload);
   const port = upload(portModel),
@@ -167,7 +164,7 @@ export function createScene(canvas,models) {
     }
 
     const p = sample(run, alpha),
-      carPos = cover ? [122.5, 0, 55.75] : position(p),
+      carPos = cover ? [122.5, 0, 54.05] : position(p),
       [x, , z] = carPos,
       yaw = p.heading;
     skids.dirty = skids.update(run, p, x, z, cover);
@@ -189,8 +186,9 @@ export function createScene(canvas,models) {
     const boats=launches(time);
     let eye, target, lens;
     if (cover) {
-      const a = 0.89 + 0.165 * Math.sin(0.33 * time);
-      const radius = wide ? 7.85 : 10.8;
+      // Keep the whole orbit inside the bridge cables and the near guardrail.
+      const a = wide ? 0.69 + 0.10 * Math.sin(0.33 * time) : 0.44 + 0.045 * Math.sin(0.33 * time);
+      const radius = wide ? 7.3 : 10.8;
       eye = [
         x + Math.cos(a) * radius,
         2.06 + 0.19 * Math.cos(time * 0.4),
@@ -269,6 +267,7 @@ export function createScene(canvas,models) {
       }
       for(const c of run.fleet) {
         const pos=position(c);
+        if(cover && Math.abs(pos[2]-55.75)<4 && Math.abs(pos[0]-x)<16) continue;
         if(Math.hypot(pos[0]-x,pos[2]-z)<90) fleet[c.model](pos,c.heading,[c.roll,c.roll,c.roll,c.roll],c.steer);
       }
       if(!driverView || isDepth || reflection) car(carPos, yaw, p.spin, p.frontAngle, p.lean, p.rearAngle);

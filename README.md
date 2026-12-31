@@ -1,30 +1,30 @@
 # Caspian Run
 
-**[Play Caspian Run v0.7.0 in your browser](https://caspian-run.vercel.app/)** | [GitHub Pages mirror](https://etikhacker.github.io/caspian-run/)
+**[Play Caspian Run v0.8.0 in your browser](https://caspian-run.vercel.app/)** | [GitHub Pages mirror](https://etikhacker.github.io/caspian-run/)
 
 ## Windows download · Unity 6.7 LTS
 
-**[Download Caspian Run v0.7.1 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.7.1/CaspianRun-Unity-Windows-x64.zip)**
+**[Download Caspian Run v0.8.0 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.8.0/CaspianRun-Unity-Windows-x64.zip)**
 
-Windows v0.7.1 keeps the harbor loaded between rounds. Press **R** to return to the menu without rebuilding the scene. The browser edition remains at v0.7.0.
+**Quay Edition** brings the redesigned GT, patrol SUV, taxi, wagon and sedan to both Windows and the browser. Drive past cargo ships, cranes and illuminated towers on the rebuilt waterfront. The four bridges and five delivery points keep their original routes.
 
 Extract the entire ZIP, then run **CaspianRun.exe**. Keep the data folder, Mono runtime and DLLs beside it. Unity Editor is only needed for development. This build is unsigned.
 
 Press **Enter** for the delivery run or **F** for free drive. Use **WASD** to drive, **Space** for the handbrake, **Shift** for nitro and **C** to change cameras. **T** recovers the car. Press **C** twice from the default chase view to sit behind the wheel. Press **V** to toggle rain, wet reflections and road grip. Expect longer stops and more lateral slip on wet pavement.
 
-Both editions feature ten traffic cars, an animated dashboard, watercraft and rounded patrol turns. The Windows player uses Unity 6 URP. The browser edition uses WebGL 2 with separate controls and physics. Preview the [cockpit](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Cockpit.png), [rainy streets](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Night-Drive.png) and [harbor traffic](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Traffic.png).
+Both editions feature ten traffic cars, an animated dashboard, watercraft and rounded patrol turns. The Windows player uses Unity 6 URP. The browser edition uses WebGL 2 with separate controls and physics. Earlier v0.7.0 previews include the [cockpit](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Cockpit.png), [rainy streets](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Night-Drive.png) and [harbor traffic](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Traffic.png).
 
-[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.7.1)
+[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.8.0)
 
-[Windows restart and FPS tests](docs/verification-0.7.1.md) | [v0.7.0 delivery tests](docs/verification-0.7.0.md) | [Patrol wheel preview](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Patrol.png)
+[Previous Windows restart and FPS tests](docs/verification-0.7.1.md) | [v0.7.0 delivery tests](docs/verification-0.7.0.md) | [Patrol wheel preview](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Patrol.png)
 
-## Browser v0.7.0 and archived WebView2 edition
+## Browser v0.8.0 and archived WebView2 edition
 
 The [original v0.4.1 WebView2 release](https://github.com/etikhacker/caspian-run/releases/tag/v0.4.1) is archived. Use the Unity ZIP above for the current Windows version.
 
 Drive a custom orange coupe across a night harbor. Five drops, four bridges, ninety seconds. A pursuit car follows you while an interceptor tries to learn where you will turn.
 
-![Caspian GT on the bridge, rendered from the game's 3D scene](docs/bridge.jpg)
+![Quay Edition in the browser](docs/quay-web.png)
 
 The game uses a custom JavaScript engine with a WebGL 2 renderer, GLSL shaders and a fixed 120 Hz simulation. The optional legacy desktop wrapper embeds the web edition in WebView2. Blender is the modeling tool.
 
@@ -84,29 +84,22 @@ OpenAI Codex assisted with game design, programming, Blender scripting and tests
 
 ## Graphics
 
-The original Caspian GT is built in Blender. The browser animates its wheels from distance traveled. The harbor has 49 junctions, a container yard, warehouses, a southern business district and four bridges.
-
-- The 15 m channel uses a half-metre grid with three crossing wave trains, analytic normals, moving ripples and shore foam. Small launches follow the swell. Water reflects stylized light streaks. Wet streets sample a mirrored scene rendered at reduced resolution. Seven octaves of periodic procedural noise produce a tileable normal and height map for wet pavement.
-- The lighting model uses a metallic-roughness GGX BRDF, analytic environment highlights and a 1024 x 1024 directional shadow map with 3 x 3 PCF.
-- Height fog uses approximate Rayleigh and Mie scattering. The final pass combines depth-based screen-space ambient occlusion, glow, split-tone color grading and a filmic curve.
-- Street lamps share an instanced mesh. A pool of 160 particles handles exhaust, skid smoke and sparks.
+The Blender fleet includes a GT, patrol SUV, taxi, estate and sedan. The harbor has 49 junctions, a container yard, warehouses, signal towers and four bridges. The car bodies, road decks, cranes, ships and buildings come from the same procedural geometry in the browser and Unity. Materials, lighting and water are engine-specific.
 
 ## Model and builds
 
-![Original car rendered in Blender](docs/model.jpg)
+![Five vehicles in the motor pool](art/Motor-Pool.png)
 
-Open [CaspianGT.blend](assets/CaspianGT.blend) in Blender to inspect the body panels, lights, rims and trim. The runtime uses millimetre-quantized vertices in `assets/coupe.js`. To regenerate both files from the procedural source, run the command below from the repository root. **This overwrites the model and export.** Back up manual Blender edits first.
+Open the [fleet](art/Caspian-Fleet.blend), [harbor](art/Caspian-Harbor.blend) or [GT](assets/CaspianGT.blend). See [art notes and references](art/README.md) for cameras and regeneration. Back up any manual edits before regenerating.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 --python tools/build_car.py
-blender -b --factory-startup --python-exit-code 1 --python tools/build_port.py
+blender -b --factory-startup --python-exit-code 1 --python tools/quay/build.py -- export
+node Unity/prepare.mjs
 npm test
 npm run build
 ```
 
-Blender 5.3.1 was used for authoring. Only the last two commands are needed to test and build. The static output in `dist/` can be hosted at a domain root or a subdirectory. The editable Blender file and documentation images stay out of the browser build.
-
-The port script generates three editable Blender files in `desktop/out/build/` and the runtime mesh data in `src/render/blocks.js`. Each mesh is instanced across the harbor. Corrugated warehouse roofs use displaced geometry. Facade materials use procedural normal maps and illuminated window grids.
+Only the last two commands are needed for the browser. The static output in `dist/` excludes the editable Blender scenes and renders.
 
 ## Prototype scope
 

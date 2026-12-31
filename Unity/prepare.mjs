@@ -5,7 +5,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { harbor } from '../src/render/port.js';
 import { vehicle, lamp, beacon } from '../src/render/geometry.js';
-import { sea, quayDetails, facade, cityShore } from './waterfront.mjs';
+import { sea } from './waterfront.mjs';
 import { launch } from '../src/render/channel.js';
 import { nodes, position } from '../src/core/roads.js';
 
@@ -33,13 +33,10 @@ function add(name,data,instances=[0,0,0,0]){
   assert(data.length>0 && data.length%30===0 && instances.length%4===0);
   meshes.push({name,data,instances});
 }
-const port=harbor({skyline:false});
-cityShore(port);
-quayDetails(port);
+const port=harbor();
 add('Quay',port.data);
 add('Lamp',lamp().data,port.lamps);
 for(const [id,{mesh,instances}] of Object.entries(port.buildings)) {
-  facade(id,mesh);
   add(id,mesh.data,instances);
 }
 add('Sea',sea().data);

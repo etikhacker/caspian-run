@@ -1,4 +1,5 @@
-import coupe from '../../assets/coupe.js';
+import blocks from './blocks.js?v=0.8.0';
+import coupe from '../../assets/coupe.js?v=0.8.0';
 
 export const minus = (a, b) => a.map((v, i) => v - b[i]);
 export const cross = ([x, y, z], [u, v, w]) => [y * w - z * v, z * u - x * w, x * v - y * u];
@@ -73,33 +74,18 @@ export class Batch {
     }
   }
 }
-export function vehicle(police) {
-  const mesh = new Batch();
-  const pts = coupe.points.map((v) => v.map((a) => a / 1000));
-  const paint = {
-    ...coupe.colors,
-    ...(police ? { paint: 'c5e4f7', accent: '1077eb', trim: '121f4d' } : {}),
-  };
-  // Smooth adjacent body panels, keeping hard creases at material boundaries.
-  for (const [tag, faces] of Object.entries(coupe.faces)) {
-    const wheel = tag.startsWith('wheel_');
-    const flag = wheel
-      ? 8
-      : tag === 'light' || tag === 'tail'
-        ? 1
-        : tag === 'glass'
-          ? 4
-          : tag === 'paint'
-            ? 3
-            : 0;
-    const smooth = tag === 'paint' || tag === 'glass';
+// Blender export uses integer millimetres. Only paint and glass share normals.
+export function blenderBatch(parts, mesh = new Batch(), automobile = false) {
+  for (const [tint, flag, vertices, faces] of parts) {
+    const pts = vertices.map(v => v.map(a => a / 1000));
+    const smooth = automobile && (flag === 3 || flag === 4);
     const sums = new Map();
     const ranges = [];
     for (const face of faces) {
       const start = mesh.data.length;
       mesh.polygon(
         face.map((i) => pts[i]),
-        paint[tag.replace('wheel_', '')],
+        tint,
         flag,
       );
       if (smooth) {
@@ -125,44 +111,13 @@ export function vehicle(police) {
         }
     }
   }
-  // Asymmetric rim stripe and tread blocks break the repeating spoke pattern.
-  for (const axle of [-1.46, 1.46])
-    for (const side of [-1, 1]) {
-      const at = (angle, r, z) => [
-        axle + Math.cos(angle) * r,
-        0.391 + Math.sin(angle) * r,
-        z * side,
-      ];
-      for (let i = 0; i < 6; i++) {
-        const a = i * 0.09,
-          b = a + 0.09;
-        mesh.polygon(
-          [at(a, 0.274, 1.064), at(a, 0.326, 1.064), at(b, 0.326, 1.064), at(b, 0.274, 1.064)],
-          police ? '66cdff' : 'ff922c',
-          9,
-        );
-      }
-      for (let i = 0; i < 23; i++) {
-        const a = (i * Math.PI * 2) / 23;
-        mesh.polygon(
-          [
-            at(a, 0.393, 0.815),
-            at(a + 0.04, 0.393, 0.815),
-            at(a + 0.11, 0.393, 0.992),
-            at(a + 0.07, 0.393, 0.992),
-          ],
-          '374153',
-          8,
-        );
-      }
-    }
-  if (police) {
-    mesh.box(0, 1.47, 0, 0.32, 0.09, 1.55, '121c32');
-    for (const k of [-1, 1])
-      mesh.box(0, 1.57, k * 0.385, 0.29, 0.15, 0.74, k < 0 ? 'ff1646' : '16a5ff', k < 0 ? 5 : 6);
-  }
   return mesh;
 }
+
+export function vehicle(police) {
+  return blenderBatch(coupe[police ? 'Unit' : 'GT'], new Batch(), true);
+}
+
 export function beacon() {
   const mesh = new Batch();
   for (let i = 0; i < 32; i++) {
@@ -194,9 +149,5 @@ export function beacon() {
 }
 
 export function lamp() {
-  const m = new Batch();
-  m.box(0, 2.54, 0, 0.13, 5.1, 0.13, '344353');
-  m.box(0, 5.04, -0.7, 0.13, 0.12, 1.58, '748391');
-  m.box(0, 4.95, -1.39, 0.45, 0.13, 0.85, 'ffe3a1', 1);
-  return m;
+  return blenderBatch(blocks.lamp);
 }

@@ -1,4 +1,4 @@
-import { Batch } from './geometry.js';
+import { Batch } from './geometry.js?v=0.8.0';
 
 // The waterline follows the quay faces. Leave a metre between lane and edge.
 export const west = 115, east = 130;

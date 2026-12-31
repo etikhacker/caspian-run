@@ -4,6 +4,7 @@ from math import sin, cos, pi, atan2, hypot
 import gzip, json, bpy
 from mathutils import Vector
 
+if not bpy.app.background: raise RuntimeError("Use Blender background mode")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 models = {}
 INK='111924'
@@ -113,51 +114,14 @@ for s in [-1,1]: box((s*.014,.001,-.048),(.033,.006,.007),GOLD,1,0,s*.67)
 box((0,.18,-.002),(.016,.047,.046),GOLD,1,.005)
 finish()
 
-def roof(z0,z1,tint):
-    verts=[(s*w,y,z) for y,w,a,b in [(.86,.866,z0,z1),(1.42,.685,z0+.43,z1-.68)]
-           for s,z in [(-1,a),(1,a),(1,b),(-1,b)]]
-    data=bpy.data.meshes.new('Cabin glass')
-    data.from_pydata(verts,[],[[i,(i+1)%4,4+(i+1)%4,4+i] for i in range(4)]+[[4,5,6,7]])
-    ob=bpy.data.objects.new('Glass',data)
-    bpy.context.collection.objects.link(ob)
-    add(ob,GLASS,4)
-    for j in range(4): beam(verts[j],verts[j+4],.071,.076,tint,3)
-    box((0,1.438,(z0+z1-.25)/2),(1.44,.112,z1-z0-1.02),tint,3,.049)
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'quay'))
+import fleet
+if 'StreetWheel' not in fleet.bank:
+    fleet.build()
+for key in ('Taxi','Wagon','Sedan','StreetWheel'):
+    models[key] = fleet.packed(key, 'street')
 
-for name,tint in [('Taxi','ec9927'),('Wagon','44a7ac'),('Sedan','833d5c')]:
-    part(name)
-    box((0,.571,0),(1.86,.624,4.34),tint,3,.129)
-    box((0,.332,0),(1.89,.15,4.29),INK,0,.055)
-    box((0,.854,.02),(1.838,.141,4.116),tint,3,.061)
-    roof(-1.956 if name=='Wagon' else -1.594,1.328,tint)
-    for side in [-1,1]:
-        beam((side*.857,.899,-.13),(side*.682,1.438,-.13),.065,.07,INK)
-        box((side*.933,.732,-.01),(.02,.032,3.95),INK)
-        box((side*.94,.984,.87),(.228,.124,.234),tint,3,.043)
-        for z in [-1.04,.067]: box((side*.934,.806,z),(.022,.032,.197),METAL,3)
-        for z,col in [(2.158,'c5eaff'),(-2.158,RED)]:
-            box((side*.65,.708,z),(.444,.147,.058),INK,0,.026)
-            box((side*.65,.716,z*1.015),(.386,.058,.023),col,1,.009)
-            box((side*.808,.51,z*.998),(.095,.038,.042),GOLD,1)
-    box((0,.603,2.161),(.793,.202,.055),INK,0,.024)
-    for j in range(5): box((0,.524+.038*j,2.195),(.728,.012,.009),METAL,3)
-    box((0,.568,-2.179),(.42,.12,.021),METAL,3)
-    if name=='Taxi':
-        box((0,1.566,-.184),(.64,.18,.24),GOLD,1,.038)
-        for j in range(7): box((-.243+j*.081,1.56,-.31),(.041,.055,.009),INK)
-    if name=='Wagon':
-        for s in [-1,1]: box((.57*s,1.52,-.44),(.06,.085,1.751),METAL,3,.016)
-    finish()
-
-part('StreetWheel')
-disc((0,0,0),.348,.213,INK,0,pi/2)
-for s in [-1,1]:
-    ring((s*.106,0,0),.225,.017,'8a98a7',3,pi/2)
-    disc((s*.112,0,0),.071,.027,METAL,3,pi/2)
-    for i in range(7):
-        a=i*2*pi/7
-        beam((s*.115,0,0),(s*.115,.22*sin(a),.22*cos(a)),.036,.032,METAL,3)
-finish()
 output=Path(__file__).with_name('night.mesh.gz')
 raw=json.dumps(models,separators=(',',':')).encode()
 output.write_bytes(gzip.compress(raw,compresslevel=9,mtime=0))

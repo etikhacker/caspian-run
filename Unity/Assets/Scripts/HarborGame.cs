@@ -312,6 +312,7 @@ namespace Caspian
                 RectFill(x,y,600,200,panel);
                 RectFill(x,y,5,200,amber);
                 Label(x+30,y+19,ended ? (score==5 ? "DELIVERED" : "RUN FAILED") : paused ? "PAUSED" : "CASPIAN RUN",42,Color.white);
+                if (!ended && !paused) Label(x+483,y+34,"v"+Application.version,18,ice);
                 Label(x+30,y+87,ended ? "R   /   Restart" : paused ? "P   /   Resume" : "ENTER   /   Delivery run       F   /   Free drive",21,amber);
                 Label(x+30,y+130,"WASD   Drive     SPACE   Handbrake     SHIFT   Nitro",17,Color.white);
                 Label(x+30,y+158,"C   Camera    V   Rain    T   Recover    P   Pause    R   Restart",17,ice);

@@ -70,7 +70,7 @@ namespace Caspian
 
         public static void Lamp(Transform t)
         {
-            LightAt(t,new Vector3(0,4.7f,1.39f),new Color(1,.66f,.32f),28,13);
+            LightAt(t,new Vector3(0,4.99f,1.378f),new Color(1,.66f,.32f),28,13);
         }
 
         public static void Headlights(Transform t)

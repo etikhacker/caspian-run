@@ -1,9 +1,9 @@
-import { Batch } from './geometry.js';
+import { Batch } from './geometry.js?v=0.8.0';
 import { circuit } from '../core/traffic.js';
 
 // Blender's right, up, forward coordinates become forward, up, right.
 export async function loadNightModels(){
-  const response=await fetch(new URL('../../Unity/Models/night.mesh.gz',import.meta.url));
+  const response=await fetch(new URL('../../Unity/Models/night.mesh.gz?v=0.8.0',import.meta.url));
   if(!response.ok) throw Error('Cannot load the Night Drive models. Reload the game.');
   const bytes=new Uint8Array(await response.arrayBuffer());
   const stream=new Blob([bytes]).stream();

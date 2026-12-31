@@ -1,6 +1,6 @@
 import { create, steer, boost, tick } from './core/run.js';
-import { loadNightModels } from './render/night.js';
-import { createScene } from './render/scene.js';
+import { loadNightModels } from './render/night.js?v=0.8.0';
+import { createScene } from './render/scene.js?v=0.8.0';
 import { drawHud, turnKey } from './ui/hud.js';
 import { Mixer } from './audio/mixer.js';
 

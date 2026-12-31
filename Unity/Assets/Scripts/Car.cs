@@ -57,8 +57,8 @@ namespace Caspian
             hull.size = new Vector3(2.08f,.69f,4.68f);
             hull.center = new Vector3(0,.56f,0);
             var cabin = gameObject.AddComponent<BoxCollider>();
-            cabin.center = new Vector3(0,1.09f,-.16f);
-            cabin.size = new Vector3(1.66f,.56f,2.2f);
+            cabin.center = Police ? new Vector3(0,1.32f,-.37f) : new Vector3(0,1.09f,-.16f);
+            cabin.size = Police ? new Vector3(1.78f,.90f,2.73f) : new Vector3(1.66f,.56f,2.2f);
             Body = gameObject.AddComponent<Rigidbody>();
             Body.mass = 1370;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -89,7 +89,7 @@ namespace Caspian
             }
             Body.centerOfMass = new Vector3(0,.48f,.09f);
             tires[0].ConfigureVehicleSubsteps(8,5,3);
-            if (Police) beacon = Night.LightAt(transform,new Vector3(0,1.8f,0),Color.blue,14,9);
+            if (Police) beacon = Night.LightAt(transform,new Vector3(0,2.08f,0),Color.blue,14,9);
             else
             {
                 stop = Night.LightAt(transform,new Vector3(0,.68f,-2.45f),Color.red,1,4);

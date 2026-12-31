@@ -95,7 +95,7 @@ namespace Caspian
         {
             var stack=new GameObject("Roof vent").transform;
             stack.SetParent(parent,false);
-            stack.localPosition=new Vector3(3.48f,9.88f,0);
+            stack.localPosition=new Vector3(3.48f,10.26f,0);
             stack.localRotation=Quaternion.LookRotation(new Vector3(.44f,1,.16f));
             var ps=stack.gameObject.AddComponent<ParticleSystem>();
             ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);

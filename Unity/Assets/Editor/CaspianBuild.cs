@@ -51,7 +51,7 @@ public static class CaspianBuild
         QualitySettings.realtimeReflectionProbes = true;
         PlayerSettings.companyName = "Omar Babayev";
         PlayerSettings.productName = "Caspian Run";
-        PlayerSettings.bundleVersion = "0.7.1";
+        PlayerSettings.bundleVersion = "0.8.0";
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.defaultScreenWidth = 1280;
         PlayerSettings.defaultScreenHeight = 720;
@@ -68,10 +68,14 @@ public static class CaspianBuild
     }
 
     [MenuItem("Caspian/Build Windows x64")]
-    public static void Windows()
+    public static void Windows() => BuildWindows("Builds/Win64/CaspianRun.exe");
+
+    public static void Preview() => BuildWindows("Builds/QuayPreview/CaspianRun.exe");
+
+    static void BuildWindows(string output)
     {
         Prepare();
-        var report = BuildPipeline.BuildPlayer(new[]{Scene},"Builds/Win64/CaspianRun.exe",
+        var report = BuildPipeline.BuildPlayer(new[]{Scene},output,
             BuildTarget.StandaloneWindows64,BuildOptions.None);
         if (report.summary.result!=BuildResult.Succeeded)
             throw new System.Exception("Windows build failed: "+report.summary.result);
