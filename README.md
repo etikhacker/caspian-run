@@ -8,7 +8,7 @@ Extract the entire ZIP, then run **CaspianRun.exe**. Keep the data folder, Mono 
 
 Press **Enter** for the delivery run or **F** for free drive. Use **WASD** to drive, **Space** for the handbrake, **Shift** for nitro and **C** to change cameras. **T** recovers the car.
 
-[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/unity-urp/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.5.0)
+[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.5.0)
 
 ## Original web and WebView2 edition
 
