@@ -11,13 +11,14 @@ namespace Caspian
         readonly ParticleSystem[] smoke = new ParticleSystem[2];
         readonly TrailRenderer[] rubber = new TrailRenderer[2];
         public float Pedal, Turn;
-        public bool Handbrake, Nitro, Police;
+        public bool Handbrake, Nitro, Police, WetRoad;
         public float Speed => Vector3.Dot(Body.linearVelocity,transform.forward);
         public float Slide { get; private set; }
         public System.Action Hit;
         Light beacon, stop;
         AudioSource boost;
         bool boosting;
+        int sprayStep;
 
         public static Car Create(Harbor harbor, int node, bool police)
         {
@@ -91,6 +92,7 @@ namespace Caspian
 
         void FixedUpdate()
         {
+            sprayStep=(sprayStep+1)%5;
             float slip = 0;
             Slide = 0;
             for (int i=0; i<2; ++i)
@@ -117,6 +119,8 @@ namespace Caspian
                 if (Police) continue;
                 bool skid = w.isGrounded && Body.linearVelocity.sqrMagnitude>19 &&
                     (Slide>.32f || Drive.Hand>.45f || slip>.52f);
+                if (WetRoad && !skid && w.isGrounded && Mathf.Abs(Speed)>6 && sprayStep==0)
+                    smoke[i].Emit(1);
                 rubber[i].emitting = skid;
                 if (skid)
                 {

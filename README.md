@@ -2,13 +2,15 @@
 
 ## Windows download · Unity 6.7 LTS
 
-**[Download Caspian Run v0.5.1 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.5.1/CaspianRun-Unity-Windows-x64.zip)**
+**[Download Caspian Run v0.6.0 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.6.0/CaspianRun-Unity-Windows-x64.zip)**
 
 Extract the entire ZIP, then run **CaspianRun.exe**. Keep the data folder, Mono runtime and DLLs beside it. Unity Editor is only needed for development. This build is unsigned.
 
-Press **Enter** for the delivery run or **F** for free drive. Use **WASD** to drive, **Space** for the handbrake, **Shift** for nitro and **C** to change cameras. **T** recovers the car.
+Press **Enter** for the delivery run or **F** for free drive. Use **WASD** to drive, **Space** for the handbrake, **Shift** for nitro and **C** to change cameras. **T** recovers the car. Press **C** twice from the default chase view to sit behind the wheel. Press **V** to toggle rain and wet reflections.
 
-[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.5.1)
+The Night Drive update adds ten civilian vehicles and a working dashboard. Preview the [cockpit](https://github.com/etikhacker/caspian-run/releases/download/v0.6.0/Cockpit.png), [rainy streets](https://github.com/etikhacker/caspian-run/releases/download/v0.6.0/Night-Drive.png) and [harbor traffic](https://github.com/etikhacker/caspian-run/releases/download/v0.6.0/Traffic.png).
+
+[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.6.0)
 
 ## Original web and WebView2 edition
 

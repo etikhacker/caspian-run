@@ -10,6 +10,13 @@ namespace Caspian
         readonly List<Pursuit> police = new List<Pursuit>();
         Harbor port;
         Waterfront waterfront;
+        Cockpit cockpit;
+        Weather weather;
+        Traffic traffic;
+        internal int Moving => traffic.Moving;
+        internal bool Wet => weather.Ready;
+        internal bool DriverView => cockpit.Ready;
+        internal void Rain(bool enabled) { weather.Set(enabled); player.WetRoad=enabled; }
         internal bool BoatsUpright => waterfront.BoatsUpright();
         internal int Preview { get; set; }
         Car player;
@@ -34,6 +41,10 @@ namespace Caspian
             cam = Night.Setup();
             player = Car.Create(port,14,false);
             player.Hit = Damage;
+            traffic = new Traffic(port);
+            cockpit = new Cockpit(port,player);
+            weather = new Weather(cam,player.transform);
+            player.WetRoad=true;
             marker = port.Spawn("Drop");
             marker.position = port.Node(drops[0]);
             yaw = 90;
@@ -79,6 +90,7 @@ namespace Caspian
                 return;
             }
             if (ended) return;
+            if (Input.GetKeyDown(KeyCode.V)) Rain(!weather.Raining);
             if (!playing)
             {
                 if (Input.GetKeyDown(KeyCode.F)) Begin(true);
@@ -109,6 +121,7 @@ namespace Caspian
         void FixedUpdate()
         {
             if (!playing || ended) return;
+            traffic.Tick(Time.fixedDeltaTime);
             Vector3 pos = player.Body.position;
             int nearest = port.Nearest(pos);
             if (last != nearest)
@@ -138,7 +151,7 @@ namespace Caspian
         }
 
         void Finish() { ended = true; Time.timeScale=0; }
-        void OnDestroy() { Time.timeScale=1; }
+        void OnDestroy() { cockpit?.Dispose(); weather?.Dispose(); Time.timeScale=1; }
 
         void LateUpdate()
         {
@@ -146,9 +159,25 @@ namespace Caspian
             waterfront.Tick(Time.time);
             marker.Rotate(0,56*dt,0);
             if (dt<=0) return;
+            UpdateCamera(dt);
+            weather.Sync();
+        }
+
+        void UpdateCamera(float dt)
+        {
+            bool driver=testing ? Preview==4 : view==2;
+            bool leaving=cockpit.Active && !driver;
+            cockpit.SetView(cam,driver);
+            if(driver) return;
             if (testing && Preview>0)
             {
                 cam.fieldOfView=58;
+                if (Preview==5 || Preview==6)
+                {
+                    var lead=traffic.Lead;
+                    cam.transform.position=lead.TransformPoint(2.6f,1.58f,7.4f);
+                    cam.transform.LookAt(lead.position+lead.forward*.9f+Vector3.up*1.18f);
+                }
                 if (Preview==1)
                 {
                     cam.transform.position=new Vector3(55,5.2f,-17);
@@ -175,17 +204,13 @@ namespace Caspian
             Vector3 forward = Quaternion.Euler(0,yaw,0)*Vector3.forward;
             Vector3 focus = car.position+Vector3.up*1.25f;
             Vector3 offset = -forward*(view==0 ? 6.7f : 9)+Vector3.up*(view==0 ? 2.1f : 5.2f);
+            if(leaving) { cam.transform.position=focus+offset; smooth=Vector3.zero; }
             Vector3 wanted = Vector3.SmoothDamp(cam.transform.position,focus+offset,ref smooth,.072f);
             Vector3 ray = wanted-focus;
             if (Physics.SphereCast(focus,.23f,ray.normalized,out var hit,ray.magnitude,1<<8))
                 wanted = focus+ray.normalized*Mathf.Max(.45f,hit.distance-.12f);
-            if (view==2)
-                cam.transform.SetPositionAndRotation(car.TransformPoint(0,1.41f,.78f),car.rotation);
-            else
-            {
-                cam.transform.position=wanted;
-                cam.transform.LookAt(focus+forward*3.2f);
-            }
+            cam.transform.position=wanted;
+            cam.transform.LookAt(focus+forward*3.2f);
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView,60+Mathf.Min(10,speed*.32f)+(player.Drive.Boost?7:0),dt*5);
         }
 
@@ -198,6 +223,7 @@ namespace Caspian
             Color panel = new Color(.018f,.044f,.078f,.91f);
             RectFill(28,26,366,85,panel);
             Label(48,38,"CASPIAN   /   RUN",18,ice);
+            Label(265,38,weather.Raining ? "V  /  RAIN" : "V  /  CLEAR",16,amber);
             Label(48,67,free ? "FREE DRIVE" : $"CARGO  {score}/5     {Mathf.CeilToInt(remaining):00}s     HP  {health}",22,Color.white);
             RectFill(w-238,h-137,210,110,panel);
             Label(w-220,h-128,$"{player.Body.linearVelocity.magnitude*3.6f:000} km/h",30,Color.white);
@@ -214,7 +240,7 @@ namespace Caspian
                 Label(x+30,y+19,ended ? (score==5 ? "DELIVERED" : "RUN FAILED") : paused ? "PAUSED" : "CASPIAN RUN",42,Color.white);
                 Label(x+30,y+87,ended ? "R   /   Restart" : paused ? "P   /   Resume" : "ENTER   /   Delivery run       F   /   Free drive",21,amber);
                 Label(x+30,y+130,"WASD   Drive     SPACE   Handbrake     SHIFT   Nitro",17,Color.white);
-                Label(x+30,y+158,"C   Camera     T   Recover     P   Pause     R   Restart",17,ice);
+                Label(x+30,y+158,"C   Camera    V   Rain    T   Recover    P   Pause    R   Restart",17,ice);
             }
         }
 

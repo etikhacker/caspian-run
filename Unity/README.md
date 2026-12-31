@@ -6,6 +6,8 @@ This directory contains the Windows port of the original harbor game. The web an
 
 Use Windows x64, Unity Hub with a licensed **6000.7.1f1** Editor, its built-in URP 17.7.0 packages and Node.js 22. Clone the full repository. From the repository root run `node Unity/prepare.mjs` before opening the **Unity** directory in Hub. The asset converter reads the same Blender exports, port generator and road graph as the web game. Regenerate after changing any of these inputs.
 
+The additional cabin, steering wheel, taxi, wagon, sedan and street wheels are included in `Unity/Models/night.mesh.gz`. To edit them, change `Unity/Models/build_night.py`, then run `blender --background --factory-startup --python-exit-code 1 --python Unity/Models/build_night.py` with Blender 5.3 from the repository root. Run `node Unity/prepare.mjs` again. The packed model data contains indexed triangles in units of 0.1 mm with per-part tints and material IDs.
+
 On first import the editor creates the Forward+ renderer, linear lighting settings and Port scene under Assets/Generated. If the editor has another scene open, choose **Caspian → Prepare port**, then open Port and press Play. Scene objects are created at runtime. Choose **Caspian → Test and build Windows** (Ctrl+Alt+T) to verify driving in Play Mode before building. To build directly, use **Caspian → Build Windows x64** or close the editor and run the following in PowerShell.
 
 ```powershell
@@ -14,7 +16,7 @@ On first import the editor creates the Forward+ renderer, linear lighting settin
 .\Unity\Builds\Win64\CaspianRun.exe -portSmoke -logFile "$PWD\Unity\Builds\Smoke.log"
 ```
 
-For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.exe'`. Check Windows.log for build errors, Smoke.log for the RoadTest result and Win64/RoadTest.png for the frame. Smoke mode starts a delivery run, accelerates, applies the handbrake in a turn, checks for a visible frame, resets on the approach to the first drop, confirms a moving patrol and a successful delivery, then exits with code 0 on success. Smoke mode also writes Port-1.png (open water), Port-2.png (canal) and Port-3.png (street facades) beside the test frame. Run without flags to play.
+For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.exe'`. Check Windows.log for build errors, Smoke.log for the RoadTest result and Win64/RoadTest.png for the frame. Smoke mode starts a delivery run, accelerates, applies the handbrake in a turn, checks for a visible frame, resets on the approach to the first drop, confirms a moving patrol and a successful delivery, then exits with code 0 on success. Smoke mode also writes Port-1.png (open water), Port-2.png (canal), Port-3.png (street facades), Port-4.png (cockpit), Port-5.png (wet road) and Port-6.png (clear weather) beside the test frame. It checks seven upright boats, civilian traffic movement, the active rain system and reflection target, cockpit steering and the return to clear weather. Run without flags to play.
 
 ## Controls
 
@@ -24,7 +26,8 @@ For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.
 | W A S D or arrows | Accelerate, steer, brake and reverse |
 | Space or B | Rear handbrake. Turn in at speed, release and countersteer |
 | Shift | Boost |
-| C / T | Cycle cameras / recover at the nearest junction |
+| C / T | Cycle chase, overhead and cockpit views / recover at the nearest junction |
+| V | Switch rain, road reflections, windscreen effects and tire spray on or off |
 | P / R / Esc | Pause / restart / exit |
 
 ## Implementation
@@ -32,5 +35,8 @@ For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.
 - **Car** couples a 1370 kg rigid body to four sprung WheelColliders. The rear axle receives torque through a six-speed automatic. Wheel pose is sampled after physics. The handbrake changes rear tire grip independently of the service brakes.
 - **RoadMap** learns directed junction visits for the current run. **Pursuit** uses a speed-dependent lookahead and brakes before bends. Police share the player's vehicle controller. A third patrol joins after delivery three.
 - **Harbor** loads a compressed binary mesh pack once and shares geometry across instances. Roads and guardrails use simplified box colliders. **Night** configures camera, lights, a single reflection probe, particles, bloom and ACES. **HarborLit** uses vertex material IDs, procedural normals, water displacement and stylized shore reflections. Water has no fluid simulation.
+- **Traffic** runs ten civilian vehicles on three right-hand circuits in both modes. Each uses a kinematic body with a box collider, distance-based steering around corners, rotating wheels and a forward box cast for braking. Civilian vehicles stay on their routes after a collision.
+- **Weather** draws the street reflection into a 512 x 288 render texture before the main view. Turning rain off disables the reflection camera. Rain is cosmetic and leaves tire grip unchanged.
+- **Cockpit** shows speed, engine revs and steering input on the dashboard. The small console map is decorative. Use the HUD radar for navigation.
 - **Waterfront** moves four launches around the outer piers. Their pitch and roll use the same wave coefficients as the shader. Keep Height and Swell in sync when tuning the sea. The converter in waterfront.mjs adds shoreline geometry, building details and a finer water grid around the docks. The shader adds changing room lights, foam and wakes.
 - The standalone C# checks verify the converter, map connectivity, wheel pivots, learning and drivetrain math. They do not cover the Unity physics solver, visual quality or frame rate.

@@ -1,7 +1,7 @@
 // Reuse the exact indexed Blender exports and harbor generator from the web game.
-import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { harbor } from '../src/render/port.js';
 import { vehicle, lamp, beacon } from '../src/render/geometry.js';
@@ -60,6 +60,23 @@ for(const police of [false,true]){
   }
   parts.forEach((p,i)=>add((police?'Unit':'GT')+i,p));
 }
+// Blender export is right / up / forward in tenths of a millimetre.
+const night=JSON.parse(gunzipSync(readFileSync('Models/night.mesh.gz')).toString());
+for (const [key,parts] of Object.entries(night)) {
+  const data=[];
+  for (const [tint,kind,points,faces] of parts) {
+    const rgb=tint.match(/../g).map(s=>parseInt(s,16)/255);
+    for (const face of faces) {
+      const [a,b,c]=face.map(i=>points[i].map(n=>n/10000));
+      const u=b.map((v,i)=>v-a[i]), v=c.map((w,i)=>w-a[i]);
+      const normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const area=Math.hypot(...normal);
+      if (area<1e-10) continue;
+      for (const p of [a,b,c]) data.push(...p,...normal.map(n=>n/area),...rgb,kind);
+    }
+  }
+  add(key,data);
+}
 text('CASPIAN-1');
 number(nodes.length);
 for(const n of nodes){
@@ -75,7 +92,7 @@ for(const {name,data,instances} of meshes){
   number(data.length/10);
   const packed=Buffer.alloc(data.length/10*28);
   for(let i=0,o=0;i<data.length;i+=10,o+=28){
-    const flip=/^(GT|Unit)/.test(name)?1:-1;
+    const flip=(Object.hasOwn(night,name)||/^(GT|Unit)/.test(name))?1:-1;
     assert(data[i+9]>=0 && data[i+9]<=12);
     for(let k=0;k<6;k++){
       assert(Number.isFinite(data[i+k]));

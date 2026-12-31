@@ -73,6 +73,7 @@ namespace Caspian
                     }
                     m.UploadMeshData(true);
                     meshes.Add(name,m);
+                    if (name=="Cabin" || name=="Steering" || name=="Taxi" || name=="Wagon" || name=="Sedan" || name=="StreetWheel") continue;
                     if (name.StartsWith("GT") || name.StartsWith("Unit") || name=="Drop") continue;
                     foreach (var p in poses)
                     {
@@ -97,6 +98,7 @@ namespace Caspian
             go.AddComponent<MeshFilter>().sharedMesh = meshes[key];
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = paint;
+            if (key=="Sea") go.layer=10;
             if (key=="Drop" || key=="Sea") renderer.shadowCastingMode = ShadowCastingMode.Off;
             return go.transform;
         }

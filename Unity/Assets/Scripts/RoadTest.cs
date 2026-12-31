@@ -50,12 +50,18 @@ namespace Caspian
             car.Pedal=0;
             car.Handbrake=true;
             bool boats=run.BoatsUpright;
-            for(int shot=1;shot<=3;shot++)
+            bool wet=run.Wet, cabin=false, dry=false;
+            for(int shot=1;shot<=6;shot++)
             {
                 run.Preview=shot;
+                if(shot==4) car.Turn=.27f;
+                if(shot==5) car.Turn=0;
+                if(shot==6) run.Rain(false);
                 yield return new WaitForSeconds(.25f);
                 yield return new WaitForEndOfFrame();
                 boats &= run.BoatsUpright;
+                if(shot==4) cabin=run.DriverView && Mathf.Abs(car.Drive.Steer)>1;
+                if(shot==6) dry=!run.Wet && !run.DriverView;
                 var preview=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
                 preview.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
                 preview.Apply();
@@ -64,8 +70,8 @@ namespace Caspian
             }
             run.Preview=0;
             bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset;
-            bool ok = boats && rendered && urp && grounded && travel>4 && speed>4 && lockup>.95f && release<.1f && yaw>1 && patrolTravel>4 && run.Delivered==1;
-            Debug.Log($"RoadTest ok={ok} URP={urp} rendered={rendered} grounded={grounded} travel={travel} speed={speed} hand={lockup} yaw={yaw} patrol={patrolTravel} cargo={run.Delivered} boatsUpright={boats}");
+            bool ok = wet && cabin && dry && run.Moving>=7 && boats && rendered && urp && grounded && travel>4 && speed>4 && lockup>.95f && release<.1f && yaw>1 && patrolTravel>4 && run.Delivered==1;
+            Debug.Log($"RoadTest ok={ok} URP={urp} rendered={rendered} grounded={grounded} travel={travel} speed={speed} hand={lockup} yaw={yaw} patrol={patrolTravel} cargo={run.Delivered} boatsUpright={boats} traffic={run.Moving} rain={wet} cockpit={cabin} dry={dry}");
 #if UNITY_EDITOR
             UnityEditor.SessionState.SetBool("Caspian.Pass",ok);
             UnityEditor.EditorApplication.isPlaying = false;

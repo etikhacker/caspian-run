@@ -37,6 +37,7 @@ Shader "Caspian/HarborLit"
           lerp(hash21(a+float2(0,1)),hash21(a+1),u.x),u.y);
    }
    #include "Waterfront.hlsl"
+   #include "WetRoad.hlsl"
    Varyings Vert(Vertex v)
    {
        UNITY_SETUP_INSTANCE_ID(v);
@@ -73,17 +74,25 @@ Shader "Caspian/HarborLit"
            s.smoothness=k==8?.42:(k==3?.84:.92);
            s.emission=s.albedo*(k==12?.6:.09);
        }
-       if (k==11 || k==7)
+       // The lower camera must see through the quay slab. Never sample its own target.
+       if (_WorldSpaceCameraPos.y<-.05)
        {
-           float2 uv=k==7?p.xz:float2(p.x+p.z,p.y);
+           clip(p.y-.055);
+           if (k==12 && abs(n.y)<.25) Rooms(p,n,v,s);
+           return half4(s.emission+s.albedo*(.19+.28*saturate(n.y)),1);
+       }
+       if (k==7) WetRoad(p,v,n,s);
+       if (k==11)
+       {
+           float2 uv=float2(p.x+p.z,p.y);
            float wet=smoothstep(.34,.72,noise2d(uv*.43)+.14*noise2d(uv*2.6));
            float grain=noise2d(uv*37);
            float2 slope=float2(grain,noise2d(uv*37+1.71))-.5;
            n=normalize(n+float3(slope.x,0,slope.y)*(.17-.14*wet));
            s.albedo*=.83+grain*.28-wet*.19;
-           s.smoothness=k==7?.43+.47*wet:.48;
-           s.metallic=k==7?.12:.32;
-           s.occlusion=k==7?.92:lerp(.54,1,saturate(p.y*.65));
+           s.smoothness=.48;
+           s.metallic=.32;
+           s.occlusion=lerp(.54,1,saturate(p.y*.65));
        }
        if (k==2) WaterSurface(p,v,n,s);
        if (k==12 && abs(n.y)<.25) Rooms(p,n,v,s);

@@ -48,6 +48,7 @@ class Check
                 Require(copies>0,"empty instances");
                 r.ReadBytes(copies*16);
                 int size=r.ReadInt32();
+                if(name=="Cabin" || name=="Steering" || name=="StreetWheel") Require(size>1000,"Blender detail "+name);
                 Require(size>0 && size%3==0,"triangles");
                 vertices+=size;
                 bool wheel=name.Length<=5 && (name.StartsWith("GT")||name.StartsWith("Unit")) && !name.EndsWith("0");
@@ -60,7 +61,8 @@ class Check
                     Require(r.ReadByte()<=12,"material");
                 }
             }
-            Require(r.BaseStream.ReadByte()==-1 && count==18,"mesh pack");
+            Require(keys.IsSupersetOf(new[]{"Cabin","Steering","Taxi","Wagon","Sedan","StreetWheel"}),"night assets");
+            Require(r.BaseStream.ReadByte()==-1 && count==24,"mesh pack");
             Console.WriteLine("OK: 49 junctions, 4 bridges, route learning, {0} meshes, {1} vertices",count,vertices);
         }
         var d1=new DriveModel();
