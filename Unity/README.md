@@ -1,0 +1,35 @@
+# Caspian Run · Unity 6.7 LTS
+
+This branch contains the Windows port of the original harbor game. The web and WebView2 targets remain in the repository root. A Windows player from this project requires its entire output folder.
+
+## Getting started
+
+Use Windows x64, Unity Hub with a licensed **6000.7.1f1** Editor, its built-in URP 17.7.0 packages and Node.js 22. Clone the full repository. From the repository root run `node Unity/prepare.mjs` before opening the **Unity** directory in Hub. The asset converter reads the same Blender exports, port generator and road graph as the web game. Regenerate after changing any of these inputs.
+
+On first import the editor creates the Forward+ renderer, linear lighting settings and Port scene under Assets/Generated. If the editor has another scene open, choose **Caspian → Prepare port**, then open Port and press Play. Scene objects are created at runtime. Choose **Caspian → Test and build Windows** (Ctrl+Alt+T) to verify driving in Play Mode before building. To build directly, use **Caspian → Build Windows x64** or close the editor and run the following in PowerShell.
+
+```powershell
+.\Unity\check.ps1
+.\Unity\build.ps1
+.\Unity\Builds\Win64\CaspianRun.exe -portSmoke -logFile "$PWD\Unity\Builds\Smoke.log"
+```
+
+For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.exe'`. Check Windows.log for build errors, Smoke.log for the RoadTest result and Win64/RoadTest.png for the frame. Smoke mode starts a delivery run, accelerates, applies the handbrake in a turn, checks for a visible frame, resets on the approach to the first drop, confirms a moving patrol and a successful delivery, then exits with code 0 on success. Run without flags to play.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Enter / F | Five deliveries in 90 seconds / free drive |
+| W A S D or arrows | Accelerate, steer, brake and reverse |
+| Space or B | Rear handbrake. Turn in at speed, release and countersteer |
+| Shift | Boost |
+| C / T | Cycle cameras / recover at the nearest junction |
+| P / R / Esc | Pause / restart / exit |
+
+## Implementation
+
+- **Car** couples a 1370 kg rigid body to four sprung WheelColliders. The rear axle receives torque through a six-speed automatic. Wheel pose is sampled after physics. The handbrake changes rear tire grip independently of the service brakes.
+- **RoadMap** learns directed junction visits for the current run. **Pursuit** uses a speed-dependent lookahead and brakes before bends. Police share the player's vehicle controller. A third patrol joins after delivery three.
+- **Harbor** loads a compressed binary mesh pack once and shares geometry across instances. Roads and guardrails use simplified box colliders. **Night** configures camera, lights, a single reflection probe, particles, bloom and ACES. **HarborLit** uses vertex material IDs, procedural normals, water displacement and stylized shore reflections. Water has no fluid simulation.
+- The standalone C# checks verify the converter, map connectivity, wheel pivots, learning and drivetrain math. They do not cover the Unity physics solver, visual quality or frame rate.
