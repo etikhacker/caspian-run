@@ -43,8 +43,34 @@ namespace Caspian
                         indices[i] = i;
                     }
                     Mesh m = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
+                    if (name=="Sea")
+                    {
+                        // Reduce vertex work on the dense shoreline mesh by sharing grid corners.
+                        var corners = new Dictionary<Vector3,int>();
+                        int used=0;
+                        for (int i=0;i<n;i++)
+                        {
+                            Vector3 pt=points[i];
+                            if (!corners.TryGetValue(pt,out var index))
+                            {
+                                index=used++;
+                                points[index]=pt;
+                                corners.Add(pt,index);
+                            }
+                            indices[i]=index;
+                        }
+                        System.Array.Resize(ref points,used);
+                        System.Array.Resize(ref normals,used);
+                        System.Array.Resize(ref colors,used);
+                    }
                     m.vertices = points; m.normals = normals; m.colors32 = colors;
                     m.triangles = indices;
+                    if (name=="Sea")
+                    {
+                        var bounds=m.bounds;
+                        bounds.Expand(new Vector3(0,1.1f,0));
+                        m.bounds=bounds;
+                    }
                     m.UploadMeshData(true);
                     meshes.Add(name,m);
                     if (name.StartsWith("GT") || name.StartsWith("Unit") || name=="Drop") continue;
@@ -54,6 +80,7 @@ namespace Caspian
                         t.SetPositionAndRotation(new Vector3(p.x,p.y,p.z),Quaternion.Euler(0,p.w*Mathf.Rad2Deg,0));
                         if (name=="Launch") Boats.Add(t);
                         if (name=="Lamp") Night.Lamp(t);
+                        if (name=="refinery") Waterfront.Steam(t);
                     }
                 }
             }

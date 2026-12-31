@@ -1,6 +1,6 @@
 # Caspian Run · Unity 6.7 LTS
 
-This branch contains the Windows port of the original harbor game. The web and WebView2 targets remain in the repository root. A Windows player from this project requires its entire output folder.
+This directory contains the Windows port of the original harbor game. The web and WebView2 targets remain in the repository root. A Windows player from this project requires its entire output folder.
 
 ## Getting started
 
@@ -14,7 +14,7 @@ On first import the editor creates the Forward+ renderer, linear lighting settin
 .\Unity\Builds\Win64\CaspianRun.exe -portSmoke -logFile "$PWD\Unity\Builds\Smoke.log"
 ```
 
-For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.exe'`. Check Windows.log for build errors, Smoke.log for the RoadTest result and Win64/RoadTest.png for the frame. Smoke mode starts a delivery run, accelerates, applies the handbrake in a turn, checks for a visible frame, resets on the approach to the first drop, confirms a moving patrol and a successful delivery, then exits with code 0 on success. Run without flags to play.
+For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.exe'`. Check Windows.log for build errors, Smoke.log for the RoadTest result and Win64/RoadTest.png for the frame. Smoke mode starts a delivery run, accelerates, applies the handbrake in a turn, checks for a visible frame, resets on the approach to the first drop, confirms a moving patrol and a successful delivery, then exits with code 0 on success. Smoke mode also writes Port-1.png (open water), Port-2.png (canal) and Port-3.png (street facades) beside the test frame. Run without flags to play.
 
 ## Controls
 
@@ -32,4 +32,5 @@ For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.
 - **Car** couples a 1370 kg rigid body to four sprung WheelColliders. The rear axle receives torque through a six-speed automatic. Wheel pose is sampled after physics. The handbrake changes rear tire grip independently of the service brakes.
 - **RoadMap** learns directed junction visits for the current run. **Pursuit** uses a speed-dependent lookahead and brakes before bends. Police share the player's vehicle controller. A third patrol joins after delivery three.
 - **Harbor** loads a compressed binary mesh pack once and shares geometry across instances. Roads and guardrails use simplified box colliders. **Night** configures camera, lights, a single reflection probe, particles, bloom and ACES. **HarborLit** uses vertex material IDs, procedural normals, water displacement and stylized shore reflections. Water has no fluid simulation.
+- **Waterfront** moves four launches around the outer piers. Their pitch and roll use the same wave coefficients as the shader. Keep Height and Swell in sync when tuning the sea. The converter in waterfront.mjs adds shoreline geometry, building details and a finer water grid around the docks. The shader adds changing room lights, foam and wakes.
 - The standalone C# checks verify the converter, map connectivity, wheel pivots, learning and drivetrain math. They do not cover the Unity physics solver, visual quality or frame rate.

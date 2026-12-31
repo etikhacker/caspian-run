@@ -9,6 +9,9 @@ namespace Caspian
         readonly int[] drops = {16,5,46,7,34};
         readonly List<Pursuit> police = new List<Pursuit>();
         Harbor port;
+        Waterfront waterfront;
+        internal bool BoatsUpright => waterfront.BoatsUpright();
+        internal int Preview { get; set; }
         Car player;
         Transform marker;
         Camera cam;
@@ -27,6 +30,7 @@ namespace Caspian
             Time.maximumDeltaTime = .12f;
             Application.targetFrameRate = 60;
             port = new Harbor();
+            waterfront = new Waterfront(port);
             cam = Night.Setup();
             player = Car.Create(port,14,false);
             player.Hit = Damage;
@@ -139,16 +143,29 @@ namespace Caspian
         void LateUpdate()
         {
             float dt = Time.deltaTime;
-            foreach (var boat in port.Boats)
-            {
-                var p=boat.position;
-                float phase = Time.time*1.45f+p.z;
-                p.y=-1.31f+.088f*Mathf.Sin(phase);
-                boat.position=p;
-                boat.rotation=Quaternion.Euler(2*Mathf.Cos(phase),p.x>122 ? 180 : 0,3*Mathf.Sin(phase));
-            }
+            waterfront.Tick(Time.time);
             marker.Rotate(0,56*dt,0);
             if (dt<=0) return;
+            if (testing && Preview>0)
+            {
+                cam.fieldOfView=58;
+                if (Preview==1)
+                {
+                    cam.transform.position=new Vector3(55,5.2f,-17);
+                    cam.transform.LookAt(new Vector3(83,.35f,9));
+                }
+                if (Preview==2)
+                {
+                    cam.transform.position=new Vector3(111,5,-53);
+                    cam.transform.LookAt(new Vector3(123,.5f,-36));
+                }
+                if (Preview==3)
+                {
+                    cam.transform.position=new Vector3(30,4,-17);
+                    cam.transform.LookAt(new Vector3(49,7,-28));
+                }
+                return;
+            }
             var car = player.transform;
             float speed = player.Body.linearVelocity.magnitude;
             var dest = car.eulerAngles.y;
@@ -174,7 +191,7 @@ namespace Caspian
 
         void OnGUI()
         {
-            if (!player || Event.current.type != EventType.Repaint) return;
+            if (!player || Preview>0 || Event.current.type != EventType.Repaint) return;
             float scale = Mathf.Min(Screen.width/1280f,Screen.height/720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale,scale,1));
             float w = Screen.width/scale, h=Screen.height/scale;

@@ -2,13 +2,13 @@
 
 ## Windows download · Unity 6.7 LTS
 
-**[Download Caspian Run v0.5.0 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.5.0/CaspianRun-Unity-Windows-x64.zip)**
+**[Download Caspian Run v0.5.1 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.5.1/CaspianRun-Unity-Windows-x64.zip)**
 
 Extract the entire ZIP, then run **CaspianRun.exe**. Keep the data folder, Mono runtime and DLLs beside it. Unity Editor is only needed for development. This build is unsigned.
 
 Press **Enter** for the delivery run or **F** for free drive. Use **WASD** to drive, **Space** for the handbrake, **Shift** for nitro and **C** to change cameras. **T** recovers the car.
 
-[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.5.0)
+[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.5.1)
 
 ## Original web and WebView2 edition
 

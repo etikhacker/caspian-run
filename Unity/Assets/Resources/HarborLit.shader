@@ -36,6 +36,7 @@ Shader "Caspian/HarborLit"
        return lerp(lerp(hash21(a),hash21(a+float2(1,0)),u.x),
           lerp(hash21(a+float2(0,1)),hash21(a+1),u.x),u.y);
    }
+   #include "Waterfront.hlsl"
    Varyings Vert(Vertex v)
    {
        UNITY_SETUP_INSTANCE_ID(v);
@@ -44,11 +45,9 @@ Shader "Caspian/HarborLit"
        o.normal=TransformObjectToWorldNormal(v.n);
        if (round(v.c.a*255)==2)
        {
-           float3 waves=p.x*float3(.63,1.27,-1.51)+p.z*float3(-.94,.52,-2.24)+_Time.y*float3(1.2,-1.86,2.9);
-           float3 amp=float3(.119,.063,.029);
-           p.y+=dot(sin(waves),amp);
-           float3 slope=cos(waves)*amp;
-           o.normal=float3(-dot(slope,float3(.63,1.27,-1.51)),1,-dot(slope,float3(-.94,.52,-2.24)));
+           float3 swell=Swell(p.xz,_Time.y);
+           p.y+=swell.y;
+           o.normal=normalize(float3(swell.x,1,swell.z));
        }
        o.world=p;
        o.pos=TransformWorldToHClip(p);
@@ -86,22 +85,10 @@ Shader "Caspian/HarborLit"
            s.metallic=k==7?.12:.32;
            s.occlusion=k==7?.92:lerp(.54,1,saturate(p.y*.65));
        }
-       if (k==2)
-       {
-           float2 uv=p.xz*float2(2.7,6.6)+float2(.5,-1.1)*_Time.y;
-           float2 ripple=float2(noise2d(uv),noise2d(uv*.81+2))-.5;
-           n=normalize(n+float3(ripple.x,0,ripple.y)*.18);
-           float fresnel=pow(1-saturate(dot(n,v)),4);
-           s.albedo=lerp(float3(.004,.061,.092),float3(.05,.19,.24),fresnel);
-           s.smoothness=.91;
-           s.metallic=.29;
-           float bank=min(abs(p.x-115),abs(p.x-130));
-           float strip=1-smoothstep(0,3,bank+2*ripple.x);
-           float mask=step(-136,p.z)*step(p.z,-10);
-           float3 tint=p.x<122.5?float3(.03,.65,1):float3(1,.32,.06);
-           s.emission=mask*(strip*tint*pow(saturate(.47+ripple.y-n.z),3)*2+
-               (1-smoothstep(.05,.52,bank))*(.2+ripple.y*.39)) + fresnel*float3(.035,.092,.16);
-       }
+       if (k==2) WaterSurface(p,v,n,s);
+       if (k==12 && abs(n.y)<.25) Rooms(p,n,v,s);
+       if (k==1 && p.y>12 && s.albedo.r>.78 && s.albedo.g<.08)
+           s.emission*=.13+1.87*smoothstep(.68,.9,sin(_Time.y*3.2+floor(p.x*.13)));
        InputData d=(InputData)0;
        d.positionWS=p;
        d.positionCS=i.pos;

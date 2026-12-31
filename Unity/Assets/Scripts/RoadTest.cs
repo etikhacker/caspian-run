@@ -47,9 +47,25 @@ namespace Caspian
             car.Recover(start + Vector3.right * 33,Vector3.right);
             car.Pedal = 1;
             for (int tick=0;tick<400 && run.Delivered==0;tick++) yield return new WaitForFixedUpdate();
+            car.Pedal=0;
+            car.Handbrake=true;
+            bool boats=run.BoatsUpright;
+            for(int shot=1;shot<=3;shot++)
+            {
+                run.Preview=shot;
+                yield return new WaitForSeconds(.25f);
+                yield return new WaitForEndOfFrame();
+                boats &= run.BoatsUpright;
+                var preview=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+                preview.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
+                preview.Apply();
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(output),"Port-"+shot+".png"),preview.EncodeToPNG());
+                Destroy(preview);
+            }
+            run.Preview=0;
             bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset;
-            bool ok = rendered && urp && grounded && travel>4 && speed>4 && lockup>.95f && release<.1f && yaw>1 && patrolTravel>4 && run.Delivered==1;
-            Debug.Log($"RoadTest ok={ok} URP={urp} rendered={rendered} grounded={grounded} travel={travel} speed={speed} hand={lockup} yaw={yaw} patrol={patrolTravel} cargo={run.Delivered}");
+            bool ok = boats && rendered && urp && grounded && travel>4 && speed>4 && lockup>.95f && release<.1f && yaw>1 && patrolTravel>4 && run.Delivered==1;
+            Debug.Log($"RoadTest ok={ok} URP={urp} rendered={rendered} grounded={grounded} travel={travel} speed={speed} hand={lockup} yaw={yaw} patrol={patrolTravel} cargo={run.Delivered} boatsUpright={boats}");
 #if UNITY_EDITOR
             UnityEditor.SessionState.SetBool("Caspian.Pass",ok);
             UnityEditor.EditorApplication.isPlaying = false;

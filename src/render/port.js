@@ -20,7 +20,7 @@ export function building(parts) {
   return m;
 }
 
-export function harbor() {
+export function harbor({ skyline = true } = {}) {
   const m = new Batch(),
     b = m.box.bind(m),
     floor = m.plane.bind(m);
@@ -176,6 +176,7 @@ export function harbor() {
     b(x + 12, 6, z, 0.54, 0.78, 0.56, 'dd773b');
     b(x, 19.1, z, 0.28, 0.4, 0.28, 'ff3847', 1);
   }
+  if (!skyline) return m;
   for (let i = 0; i < 82; i++) {
     const angle = (i / 82) * 6.283,
       x = 85 + Math.cos(angle) * (139 + rand() * 30),
