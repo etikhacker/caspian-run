@@ -1,0 +1,16 @@
+/Library/
+/Temp/
+/Logs/
+/Builds/
+/UserSettings/
+/obj/
+/.vs/
+*.csproj
+*.sln
+/Assets/Generated/
+/Assets/Generated.meta
+/Assets/Resources/Harbor.bytes*
+/Assets/Resources/Nitro.mp3*
+/Assets/Resources.meta
+/Assets/DefaultVolumeProfile.asset*
+/Assets/UniversalRenderPipelineGlobalSettings.asset*
