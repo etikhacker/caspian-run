@@ -12,6 +12,14 @@ namespace Caspian
         public int Gear = 1;
         float shift, throttle;
 
+        public void Reset()
+        {
+            Steer=Hand=Motor=Brake=Rpm=shift=throttle=0;
+            Charge=1;
+            Gear=1;
+            Boost=false;
+        }
+
         static float Clamp(float x) { return Math.Max(0, Math.Min(1, x)); }
         static float Approach(float x, float target, float delta)
         {

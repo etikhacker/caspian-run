@@ -84,6 +84,22 @@ class Check
         Require(d1.Hand<1 && d1.Hand>.9,"release");
         for(int i=0;i<75;++i)d1.Tick(.01f,-2,-50,-1,-1,false,false,0);
         Require(d1.Gear==-1 && d1.Motor<0 && d1.WheelAngle(-1)<d1.WheelAngle(1),"reverse");
-        Console.WriteLine("OK: steering, gears, braking, handbrake, recovery, reverse");
+        d2.Tick(.01f,25,600,1,1,false,true,0);
+        Require(d2.Boost && d2.Charge<1,"boost before reset");
+        foreach (var used in new[]{d1,d2})
+        {
+            used.Reset();
+            Require(used.Gear==1 && used.Charge==1 && !used.Boost && used.Motor==0 &&
+                used.Steer==0 && used.Hand==0 && used.Rpm==0 && used.Brake==0,"round reset");
+            var fresh=new DriveModel();
+            for(int tick=0;tick<25;++tick)
+            {
+                used.Tick(.01f,4,100,1,1,false,false,0);
+                fresh.Tick(.01f,4,100,1,1,false,false,0);
+                Require(used.Motor==fresh.Motor && used.Gear==fresh.Gear && used.Steer==fresh.Steer,
+                    "stale transmission or throttle");
+            }
+        }
+        Console.WriteLine("OK: steering, gears, braking, handbrake, recovery, reverse, round reset");
     }
 }

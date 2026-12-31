@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Caspian
 {
@@ -8,6 +7,8 @@ namespace Caspian
     {
         readonly int[] drops = {16,5,46,7,34};
         readonly List<Pursuit> police = new List<Pursuit>();
+        readonly Pursuit[] patrolPool=new Pursuit[3];
+        readonly Dictionary<(int,Color),GUIStyle> labels=new Dictionary<(int,Color),GUIStyle>();
         Harbor port;
         Waterfront waterfront;
         Cockpit cockpit;
@@ -41,7 +42,9 @@ namespace Caspian
                     break;
                 }
             }
-            var patrol=new Pursuit(port,node);
+            var patrol=patrolPool[police.Count];
+            if(patrol==null) patrol=patrolPool[police.Count]=new Pursuit(port,node);
+            else patrol.Respawn(node);
             patrol.Unit.WetRoad=player.WetRoad;
             police.Add(patrol);
         }
@@ -115,14 +118,43 @@ namespace Caspian
             PatrolAt(34);
         }
 
+        // R returns to the menu. The benchmark uses this same reset and starts
+        // the next round immediately, keeping the world, camera and GPU resources.
+        internal void ResetRound(bool autoStart)
+        {
+            Time.timeScale=1;
+            playing=paused=ended=free=false;
+            score=view=Preview=0;
+            last=14;
+            previous=-1;
+            health=3;
+            remaining=90;
+            immune=flash=0;
+            System.Array.Clear(port.Roads.Visits,0,port.Roads.Visits.Length);
+            foreach(var patrol in police) patrol.Unit.gameObject.SetActive(false);
+            police.Clear();
+            traffic.Reset();
+            player.ResetForRun(port.Node(last));
+            marker.SetPositionAndRotation(port.Node(drops[0]),Quaternion.identity);
+            marker.gameObject.SetActive(true);
+            Rain(true);
+            cockpit.SetView(cam,false);
+            smooth=Vector3.zero;
+            yaw=90;
+            cam.fieldOfView=60;
+            cam.transform.position=player.Body.position+new Vector3(-6,3,0);
+            cam.transform.LookAt(player.Body.position+Vector3.up*1.25f+Vector3.right*3.2f);
+            if(autoStart) Begin(false);
+            Physics.SyncTransforms();
+        }
+
         void Update()
         {
             if (testing) return;
             if (Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
             if (Input.GetKeyDown(KeyCode.R))
             {
-                Time.timeScale = 1;
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                ResetRound(false);
                 return;
             }
             if (ended) return;
@@ -311,10 +343,14 @@ namespace Caspian
             GUI.color=Color.white;
         }
 
-        static void Label(float x,float y,string text,int size,Color color)
+        void Label(float x,float y,string text,int size,Color color)
         {
-            var style = new GUIStyle(GUI.skin.label) { fontSize=size, fontStyle=FontStyle.Bold };
-            style.normal.textColor=color;
+            if(!labels.TryGetValue((size,color),out var style))
+            {
+                style=new GUIStyle(GUI.skin.label) { fontSize=size, fontStyle=FontStyle.Bold };
+                style.normal.textColor=color;
+                labels.Add((size,color),style);
+            }
             GUI.Label(new Rect(x,y,620,size+15),text,style);
         }
     }

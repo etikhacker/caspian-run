@@ -20,7 +20,8 @@ namespace Caspian
             paint = new Material(Resources.Load<Shader>("HarborLit")) { enableInstancing = true };
             var pack = Resources.Load<TextAsset>("Harbor");
             if (!pack) throw new FileNotFoundException("Run node Unity/prepare.mjs before opening the project");
-            using (var stream = new BinaryReader(new GZipStream(new MemoryStream(pack.bytes), CompressionMode.Decompress)))
+            using (var stream = new BinaryReader(new BufferedStream(
+                new GZipStream(new MemoryStream(pack.bytes), CompressionMode.Decompress), 65536)))
             {
                 Roads = new RoadMap(stream);
                 int count = stream.ReadInt32();

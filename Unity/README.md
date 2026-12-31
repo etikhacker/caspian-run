@@ -22,7 +22,11 @@ For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.
 
 Launch the Windows player with `-driveTrial -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile drive.log` for one full round. The test driver uses steering and pedal input, with the normal traffic, timer, damage and patrol rules. It exits with code 0 for five deliveries or 1 if the run ends early. Use `-clearTrial` to start on dry pavement. Escape stops the trial.
 
-Replace `-driveTrial` with `-portSoak` for a 600-second real-time test after a five-second warm-up. Every 20 seconds it switches the camera. It restarts the scene after a win or loss. The log reports cumulative Update frame intervals including scene loads. The 1% low is 1000 divided by the mean duration in milliseconds of the slowest 1% of frames. The measurements use CPU-side frame intervals.
+Replace `-driveTrial` with `-portSoak` for a 600-second real-time test after a five-second warm-up. Every 20 seconds it switches the camera. The game resets the round in place after a win or loss. The log reports cumulative Update intervals including resets, each reset cost, time until the next Update and individual intervals above 50 ms. The 1% low is 1000 divided by the mean duration in milliseconds of the slowest 1% of frames. The measurements use CPU-side frame intervals.
+
+Use `-restartProbe` for five back-to-back resets at five seconds of driving per round. An incomplete reset exits with code 3. All three modes accept `-trialSpeed 16.5` to request a top speed in m/s. A different route, speed or start delay changes encounters with patrols.
+
+Pressing R returns to the menu using the same reset path. The harbor, lighting, traffic objects, cameras and up to three patrol cars stay allocated. Input, wheel speeds, gearbox, skid effects, collision immunity, visits, patrol routes and traffic positions reset. The harbor mesh pack is decompressed with buffered reads on initial load.
 
 ## Controls
 

@@ -59,7 +59,7 @@ namespace Caspian
             public readonly Rigidbody Body;
             readonly Transform[] wheels=new Transform[4];
             readonly Circuit circuit;
-            readonly float cruise;
+            readonly float cruise, origin;
             readonly Light tail;
             float distance, speed, roll, steer;
             public float Travel { get; private set; }
@@ -67,7 +67,7 @@ namespace Caspian
             public Driver(Harbor port,Circuit lane,float start,int index)
             {
                 circuit=lane;
-                distance=start;
+                distance=origin=start;
                 cruise=6.6f+index%4*.59f;
                 var t=port.Spawn(new[]{"Taxi","Wagon","Sedan"}[index%3]);
                 t.position=lane.Sample(start,out var dir,out _);
@@ -90,6 +90,18 @@ namespace Caspian
                 light.innerSpotAngle=35;
                 light.transform.localRotation=Quaternion.Euler(10,0,0);
                 tail=Night.LightAt(t,new Vector3(0,.56f,-2.33f),Color.red,1,4);
+            }
+
+            public void Reset()
+            {
+                distance=origin;
+                speed=roll=steer=Travel=0;
+                Body.interpolation=RigidbodyInterpolation.None;
+                Body.position=circuit.Sample(origin,out var dir,out _);
+                Body.rotation=Quaternion.LookRotation(dir);
+                Body.interpolation=RigidbodyInterpolation.Interpolate;
+                tail.intensity=1;
+                foreach(var wheel in wheels) wheel.localRotation=Quaternion.identity;
             }
 
             public void Tick(float dt,float wetness)
@@ -135,6 +147,12 @@ namespace Caspian
             for(int i=0;i<3;i++) cars[i+5]=new Driver(port,center,19+center.Length*i/3,i+5);
             for(int i=0;i<2;i++) cars[i+8]=new Driver(port,canal,16+canal.Length*i/2,i+8);
         }
+        internal void Reset()
+        {
+            surface=0;
+            foreach(var driver in cars) driver.Reset();
+        }
+
         internal bool WetRoad;
         float surface;
         public void Tick(float dt)

@@ -78,7 +78,17 @@ namespace Caspian
             run.Preview=0;
             bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset;
             bool ok = run.SpawnsClear && rims && wet && cabin && dry && run.Moving>=7 && boats && rendered && urp && grounded && travel>4 && speed>4 && lockup>.95f && release<.1f && yaw>1 && patrolTravel>4 && run.Delivered==1;
-            Debug.Log($"RoadTest ok={ok} URP={urp} rendered={rendered} grounded={grounded} travel={travel} speed={speed} hand={lockup} yaw={yaw} patrol={patrolTravel} cargo={run.Delivered} boatsUpright={boats} traffic={run.Moving} rain={wet} cockpit={cabin} dry={dry} rims={rims} clear={run.SpawnsClear}");
+            int delivered=run.Delivered, moving=run.Moving;
+            var first=run.Patrol;
+            Time.timeScale=0;
+            run.ResetRound(false);
+            bool reset=Time.timeScale==1 && run.Delivered==0 && run.TimeLeft==90 && run.Health==3 &&
+                car.Drive.Hand==0 && car.Drive.Charge==1 && car.Body.linearVelocity.sqrMagnitude<.001f;
+            run.ResetRound(true);
+            reset &= run.Patrol==first && run.SpawnsClear && run.Moving==0;
+            ok &= reset;
+            Debug.Log($"RoadTest reset={reset} patrolReused={run.Patrol==first}");
+            Debug.Log($"RoadTest ok={ok} URP={urp} rendered={rendered} grounded={grounded} travel={travel} speed={speed} hand={lockup} yaw={yaw} patrol={patrolTravel} cargo={delivered} boatsUpright={boats} traffic={moving} rain={wet} cockpit={cabin} dry={dry} rims={rims} clear={run.SpawnsClear}");
 #if UNITY_EDITOR
             UnityEditor.SessionState.SetBool("Caspian.Pass",ok);
             UnityEditor.EditorApplication.isPlaying = false;

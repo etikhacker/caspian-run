@@ -12,8 +12,22 @@ namespace Caspian
         {
             port = map;
             Unit = Car.Create(port,start,true);
+            ResetRoute(start);
+        }
+
+        internal void Respawn(int start)
+        {
+            Unit.gameObject.SetActive(true);
+            Unit.ResetForRun(port.Node(start));
+            ResetRoute(start);
+        }
+
+        void ResetRoute(int start)
+        {
+            committed=-1;
+            stalled=reversing=blocked=0;
             from = start;
-            to = map.Roads.Next[start,2];
+            to = port.Roads.Next[start,2];
         }
 
         public void Follow(int target, float speed, Vector3 player)

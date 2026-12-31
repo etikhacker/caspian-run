@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Caspian
 {
@@ -11,8 +10,11 @@ namespace Caspian
     internal sealed class DriveTrial : MonoBehaviour
     {
         static readonly string[] args=Environment.GetCommandLineArgs();
+        static bool Probe => Array.IndexOf(args,"-restartProbe")>=0;
+        double restarting, resetCost;
+        static readonly double[] sorted=new double[48000];
         static bool Soak => Array.IndexOf(args,"-portSoak")>=0;
-        public static bool Requested => Soak || Array.IndexOf(args,"-driveTrial")>=0;
+        public static bool Requested => Probe || Soak || Array.IndexOf(args,"-driveTrial")>=0;
         static readonly List<double> samples=new List<double>(48000);
         static double start,last,nextReport;
         static int rounds, wins;
@@ -32,6 +34,7 @@ namespace Caspian
         public void Begin(Car player,HarborGame game,Harbor port)
         {
             Application.runInBackground=true;
+            Application.SetStackTraceLogType(LogType.Log,StackTraceLogType.None);
             car=player; run=game; map=port;
             if(float.TryParse(Option("-trialSpeed","16"),NumberStyles.Float,CultureInfo.InvariantCulture,out var requested))
                 top=Mathf.Clamp(requested,10,22);
@@ -82,17 +85,37 @@ namespace Caspian
         static void Report(double elapsed)
         {
             if(samples.Count<2) return;
-            var ms=samples.ToArray();
-            Array.Sort(ms);
+            int n=samples.Count;
+            var ms=n<=sorted.Length ? sorted : new double[n];
+            samples.CopyTo(ms);
+            Array.Sort(ms,0,n);
             double sum=0,worst=0;
-            int slow=0,count=Math.Max(1,(int)Math.Ceiling(ms.Length*.01));
-            for(int i=0;i<ms.Length;i++)
+            int slow=0,count=Math.Max(1,(int)Math.Ceiling(n*.01));
+            for(int i=0;i<n;i++)
             {
                 sum+=ms[i];
-                if(i>=ms.Length-count) worst+=ms[i];
+                if(i>=n-count) worst+=ms[i];
                 if(ms[i]>50) slow++;
             }
-            Debug.Log(FormattableString.Invariant($"FPS seconds={elapsed:F2} frames={ms.Length} mean={1000*ms.Length/sum:F2} low1={1000*count/worst:F2} p95ms={ms[(int)(ms.Length*.95)]:F2} p99ms={ms[(int)(ms.Length*.99)]:F2} maxms={ms[ms.Length-1]:F2} over50ms={slow} completed={wins} rounds={rounds}"));
+            Debug.Log(FormattableString.Invariant($"FPS seconds={elapsed:F2} frames={n} mean={1000*n/sum:F2} low1={1000*count/worst:F2} p95ms={ms[(int)(n*.95)]:F2} p99ms={ms[(int)(n*.99)]:F2} maxms={ms[n-1]:F2} over50ms={slow} completed={wins} rounds={rounds}"));
+        }
+
+        void Restart()
+        {
+            restarting=Time.realtimeSinceStartupAsDouble;
+            run.ResetRound(true);
+            segment=delivered=0;
+            idle=reverse=wheelTurn=0;
+            lastReport=Time.timeSinceLevelLoad;
+            Begin(car,run,map);
+            if(!run.SpawnsClear || run.Delivered!=0 || run.Health!=3 || run.TimeLeft!=90 ||
+                car.Drive.Charge!=1 || car.Body.linearVelocity.sqrMagnitude>.001f)
+            {
+                Debug.LogError("Round state leaked across restart");
+                quitting=true;
+                Application.Quit(3);
+            }
+            resetCost=(Time.realtimeSinceStartupAsDouble-restarting)*1000;
         }
 
         void Update()
@@ -100,9 +123,19 @@ namespace Caspian
             if(quitting) return;
             if(Input.GetKeyDown(KeyCode.Escape)){ Application.Quit(2); return; }
             double now=Time.realtimeSinceStartupAsDouble, elapsed=now-start;
+            if(restarting>0)
+            {
+                Debug.Log(FormattableString.Invariant($"Restart round={rounds} resetMs={resetCost:F2} nextUpdateMs={(now-restarting)*1000:F2}"));
+                restarting=0;
+            }
             if(elapsed>=0)
             {
-                if(last>0) samples.Add((now-last)*1000);
+                if(last>0)
+                {
+                    double ms=(now-last)*1000;
+                    samples.Add(ms);
+                    if(ms>50) Debug.Log(FormattableString.Invariant($"Slow frame t={elapsed:F2} ms={ms:F2} round={rounds+1} cargo={run.Delivered}"));
+                }
                 last=now;
                 if(Soak)
                 {
@@ -115,15 +148,26 @@ namespace Caspian
                     if(elapsed>=600) {quitting=true;Application.Quit(0);return;}
                 }
             }
+            if(Probe)
+            {
+                if(run.TimeLeft>85) return;
+                if(++rounds==6) {quitting=true;Application.Quit(0);return;}
+                Restart();
+                return;
+            }
             if(!run.Finished) return;
             bool success=run.Delivered==5 && run.Health>0 && run.TimeLeft>0;
             if(success) wins++;
             rounds++;
             Debug.Log($"Trial complete={success} cargo={run.Delivered} hp={run.Health} seconds={90-run.TimeLeft:F2} policeSteer={wheelTurn:F1}");
-            quitting=true;
-            if(!Soak){ Report(elapsed); Application.Quit(success ? 0 : 1); return; }
-            Time.timeScale=1;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            if(!Soak)
+            {
+                quitting=true;
+                Report(elapsed);
+                Application.Quit(success ? 0 : 1);
+                return;
+            }
+            Restart();
         }
     }
 }

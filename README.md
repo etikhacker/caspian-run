@@ -4,7 +4,9 @@
 
 ## Windows download · Unity 6.7 LTS
 
-**[Download Caspian Run v0.7.0 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/CaspianRun-Unity-Windows-x64.zip)**
+**[Download Caspian Run v0.7.1 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.7.1/CaspianRun-Unity-Windows-x64.zip)**
+
+Windows v0.7.1 keeps the harbor loaded between rounds. Press **R** to return to the menu without rebuilding the scene. The browser edition remains at v0.7.0.
 
 Extract the entire ZIP, then run **CaspianRun.exe**. Keep the data folder, Mono runtime and DLLs beside it. Unity Editor is only needed for development. This build is unsigned.
 
@@ -12,9 +14,9 @@ Press **Enter** for the delivery run or **F** for free drive. Use **WASD** to dr
 
 Both editions feature ten traffic cars, an animated dashboard, watercraft and rounded patrol turns. The Windows player uses Unity 6 URP. The browser edition uses WebGL 2 with separate controls and physics. Preview the [cockpit](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Cockpit.png), [rainy streets](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Night-Drive.png) and [harbor traffic](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Traffic.png).
 
-[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.7.0)
+[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.7.1)
 
-[Frame times and delivery tests](docs/verification-0.7.0.md) | [Patrol wheel preview](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Patrol.png)
+[Windows restart and FPS tests](docs/verification-0.7.1.md) | [v0.7.0 delivery tests](docs/verification-0.7.0.md) | [Patrol wheel preview](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Patrol.png)
 
 ## Browser v0.7.0 and archived WebView2 edition
 

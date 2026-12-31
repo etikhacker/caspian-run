@@ -179,6 +179,34 @@ namespace Caspian
             boosting = Drive.Boost;
         }
 
+        internal void ResetForRun(Vector3 spawn)
+        {
+            // Teleport only at round boundaries. Avoid interpolating across the map.
+            Body.interpolation=RigidbodyInterpolation.None;
+            Body.linearVelocity=Body.angularVelocity=Vector3.zero;
+            Body.position=spawn+Vector3.up*.12f;
+            Body.rotation=Quaternion.Euler(0,Police ? -90 : 90,0);
+            Body.interpolation=RigidbodyInterpolation.Interpolate;
+            Drive.Reset();
+            Slide=Pedal=Turn=Wetness=0;
+            Nitro=Handbrake=boosting=false;
+            sprayStep=0;
+            if(boost) boost.Stop();
+            for(int i=0;i<4;i++)
+            {
+                var tire=tires[i];
+                tire.steerAngle=tire.motorTorque=tire.brakeTorque=tire.rotationSpeed=0;
+                roll[i]=rollRate[i]=0;
+            }
+            if(Police) return;
+            for(int i=0;i<2;i++)
+            {
+                rubber[i].emitting=false;
+                rubber[i].Clear();
+                smoke[i].Clear();
+            }
+        }
+
         public void Recover(Vector3 point, Vector3 direction)
         {
             Body.linearVelocity = Vector3.zero;
