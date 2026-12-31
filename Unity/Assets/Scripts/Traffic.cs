@@ -92,17 +92,19 @@ namespace Caspian
                 tail=Night.LightAt(t,new Vector3(0,.56f,-2.33f),Color.red,1,4);
             }
 
-            public void Tick(float dt)
+            public void Tick(float dt,float wetness)
             {
                 // Check the swept lane, not the walls and pavements on layer 8.
-                float gap=2+speed*.43f+speed*speed/15;
+                float grip=DriveModel.Grip(wetness,speed);
+                float gap=2+speed*.43f+speed*speed/(15*grip);
                 Vector3 nose=Body.position+Vector3.up*.72f+Body.rotation*Vector3.forward*2.61f;
                 bool blocked=Physics.BoxCast(nose,new Vector3(.87f,.5f,.18f),
                     Body.rotation*Vector3.forward,out var hit,Body.rotation,gap,1,QueryTriggerInteraction.Ignore);
                 circuit.Sample(distance+4,out _,out float approaching);
                 float goal=blocked ? 0 : Mathf.Abs(approaching)>1 ? 4.15f : cruise;
                 tail.intensity=blocked || speed>goal+.3f ? 6 : .86f;
-                speed=Mathf.MoveTowards(speed,goal,dt*(speed>goal ? 9f : 2.8f));
+                goal*=Mathf.Sqrt(grip);
+                speed=Mathf.MoveTowards(speed,goal,dt*grip*(speed>goal ? 9f : 2.8f));
                 float ds=Mathf.Min(speed*dt,blocked ? Mathf.Max(0,hit.distance-.18f) : 1);
                 distance=Mathf.Repeat(distance+ds,circuit.Length);
                 Travel+=ds;
@@ -117,16 +119,29 @@ namespace Caspian
 
         readonly Driver[] cars=new Driver[10];
         public Transform Lead => cars[0].Body.transform;
+        internal bool Clear(Vector3 node)
+        {
+            foreach(var car in cars)
+                if((car.Body.position-node).sqrMagnitude<30.25f) return false;
+            return true;
+        }
         public Traffic(Harbor port)
         {
             var coast=new Circuit(port,0,48);
             var center=new Circuit(port,8,38);
             var canal=new Circuit(port,18,34,true);
-            for(int i=0;i<5;i++) cars[i]=new Driver(port,coast,12+coast.Length*i/5,i);
+            // Car 2 otherwise starts across the police spawn at bridge 34.
+            for(int i=0;i<5;i++) cars[i]=new Driver(port,coast,12+coast.Length*i/5-(i==2 ? 12 : 0),i);
             for(int i=0;i<3;i++) cars[i+5]=new Driver(port,center,19+center.Length*i/3,i+5);
             for(int i=0;i<2;i++) cars[i+8]=new Driver(port,canal,16+canal.Length*i/2,i+8);
         }
-        public void Tick(float dt) { foreach(var driver in cars) driver.Tick(dt); }
+        internal bool WetRoad;
+        float surface;
+        public void Tick(float dt)
+        {
+            surface=Mathf.MoveTowards(surface,WetRoad ? 1 : 0,dt*(WetRoad ? .85f : .48f));
+            foreach(var driver in cars) driver.Tick(dt,surface);
+        }
         public int Moving
         {
             get

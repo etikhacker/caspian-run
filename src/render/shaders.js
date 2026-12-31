@@ -24,7 +24,7 @@ layout(location=4) in vec4 instance;
 uniform vec3 offset;
 uniform float yaw,front,lean,rear;
 uniform vec4 spinAngles;
-uniform bool instanced,depthPass;
+uniform bool instanced,depthPass,inCabin,reflectPass;
 ` +
   projection +
   sun +
@@ -37,16 +37,16 @@ void main(){
   mat3 model=mat3(c,0.,s,0.,1.,0.,-s,0.,c);
   vec3 local=point,n=normal;
   kind=int(flag+.5);
-  if(kind==8||kind==9){
+  if(kind==8||kind==9||kind==13){
     int index=(point.x>0.?2:0)+(point.z>0.?1:0);
     float wheel=spinAngles[index];
-    vec2 hub=vec2(sign(point.x)*1.46,.391);
+    vec2 hub=kind==13 ? vec2(sign(point.x)*1.285,.352) : vec2(sign(point.x)*1.46,.391);
     mat2 roll=mat2(cos(wheel),-sin(wheel),sin(wheel),cos(wheel));
     local.xy=roll*(local.xy-hub)+hub;
     n.xy=roll*n.xy;
     {
       float angle=point.x>0.?front:rear;
-      vec2 center=vec2(hub.x,sign(point.z)*.94);
+      vec2 center=vec2(hub.x,sign(point.z)*(kind==13 ? .87 : .94));
       mat2 steer=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
       local.xz=steer*(local.xz-center)+center;
       n.xz=steer*n.xz;
@@ -54,7 +54,8 @@ void main(){
   }else if(lean!=0.){
     // Suspension roll about the chassis center, leaving the tires planted.
     mat2 tilt=mat2(cos(lean),-sin(lean),sin(lean),cos(lean));
-    local.yz=tilt*(local.yz-vec2(.39,0.))+vec2(.39,0.);
+    vec2 pivot=inCabin?vec2(0.):vec2(.39,0.);
+    local.yz=tilt*(local.yz-pivot)+pivot;
     n.yz=tilt*n.yz;
   }
   if(kind==2){
@@ -67,7 +68,7 @@ void main(){
   }
   world=model*local+(instanced?instance.xyz:offset);
   face=model*n;base=color;
-  gl_Position=depthPass?vec4(lightSpace(world-driver),1.):projectPoint(world);
+  gl_Position=depthPass?vec4(lightSpace(world-driver),1.):projectPoint(reflectPass?world*vec3(1.,-1.,1.):world);
 }`;
 
 export const depthFragment = `#version 300 es
@@ -81,7 +82,11 @@ precision highp int;
 in vec3 world,base,face;
 flat in int kind;
 uniform vec3 goal;
-uniform bool cutaway;
+uniform bool cutaway,reflectPass,inCabin;
+uniform float rainfall;
+uniform vec2 viewport;
+uniform sampler2D puddleMap;
+uniform vec4 launches[4];
 uniform vec4 sirens;
 uniform float heading,boost;
 uniform highp sampler2D shadowMap;
@@ -124,6 +129,7 @@ vec3 atmosphere(vec3 c,float d,vec3 ray){
 }
 void main(){
   vec3 ray=world-eye,v=-normalize(ray);
+  if(reflectPass && world.y<.06) discard;
   // Cut away only foreground port geometry obscuring the chase camera.
   if(cutaway && world.y>.2){
     vec3 sight=driver+vec3(0.,.65,0.)-eye;
@@ -137,7 +143,7 @@ void main(){
   float wet=0.;
   if(kind==7){
     vec4 sampleN=texture(asphaltMap,q*.215);
-    wet=smoothstep(.405,.6,texture(asphaltMap,q*.048).a);
+    wet=rainfall*(.38+.62*smoothstep(.38,.65,texture(asphaltMap,q*.048).a));
     n=normalize(n+vec3(sampleN.r-.5,0.,sampleN.g-.5)*(.28-.2*wet));
     rough=mix(.61,.18,wet);
     albedo*=mix(.86,.37,wet);
@@ -186,7 +192,7 @@ void main(){
     vec2 pane=1.-smoothstep(vec2(.46,.43)-fade,vec2(.46,.43)+fade,frame);
     vec3 windows=sky*(.32+fres)+vec3(.012,.047,.08);
     windows+=mix(vec3(.11,.41,.55),vec3(.96,.46,.15),step(.86,noise))
-      *step(.66,noise)*(.62+.3*cos(uv.y*48.));
+      *smoothstep(.43,.56,noise+.16*sin(time*.33+noise*23.))*(.62+.3*cos(uv.y*48.));
     lit=mix(lit*.4,windows,pane.x*pane.y);
   }
   if(kind==1)lit=albedo*2.5;
@@ -214,9 +220,33 @@ void main(){
     lit+=vec3(1.,.49,.13)*canal*exp(-abs(span-4.)*.74)*fleck*.84;
     float foam=1.-smoothstep(.06,.48+crest*.62,shore+.15*sin(q.y*6.+time*3.));
     lit=mix(lit,vec3(.56,.86,.9),canal*foam*(.35+.55*fleck));
+    vec2 quay=max(abs(q-vec2(85.,74.75))-vec2(83.5,65.5),0.);
+    float bank=length(quay);
+    float trail=0.;
+    for(int i=0;i<4;i++){
+      vec2 delta=q-launches[i].xy,dir=launches[i].zw;
+      float back=-dot(delta,dir);
+      float side=abs(dot(delta,vec2(-dir.y,dir.x)));
+      float line=abs(side-.32-.27*back-n.x*.77);
+      trail+=smoothstep(-1.,2.,back)*(1.-smoothstep(3.,17.,back))*(1.-smoothstep(.08,.87,line));
+    }
+    float ribbons=sin(atan(v.x,v.z)*84.+n.x*7.+n.z*6.);
+    lit+=mix(vec3(.14,.49,1.),vec3(1.,.38,.089),step(.0,ribbons))*
+      pow(abs(ribbons),6.)*(.1+fleck*.57)*smoothstep(.2,4.,bank);
+    lit+=vec3(.46,.79,.93)*(trail+(1.-canal)*(1.-smoothstep(.07,1.61,bank)))*(.41+.55*fleck);
     lit*=.58+.42*sunlit;
   }
   if(kind==7){
+    if(wet>.001 && !reflectPass){
+      vec2 cell=q*2.12;
+      float seed=fract(sin(dot(floor(cell),vec2(18.17,57.39)))*4234.);
+      float age=fract(time*(1.55+seed)+seed*12.);
+      vec2 delta=fract(cell)-.5+.43*(vec2(seed,fract(seed*13.))-.5);
+      float ring=(1.-smoothstep(.006,.039,abs(length(delta)-age*.26)))*(1.-age);
+      vec2 at=gl_FragCoord.xy/viewport+n.xz*.09+ring*delta*.034;
+      vec3 mirrorColor=texture(puddleMap,at).rgb;
+      lit+=wet*(mirrorColor*(.29+.64*fres)+ring*vec3(.04,.09,.14));
+    }
     vec2 rel=q-driver.xz;
     vec2 local=vec2(dot(rel,vec2(cos(heading),sin(heading))),dot(rel,vec2(-sin(heading),cos(heading))));
     lit+=sky*(.045+.33*wet)*(.16+fres);
@@ -234,6 +264,7 @@ void main(){
   if(kind==0 && world.y>.3 && world.y<7. && abs(n.y)<.1){
     lit*=.66+.33*smoothstep(.0,4.,world.y)+.12*step(.83,fract((q.x+q.y)*2.15));
   }
+  if(inCabin && kind!=1) lit+=albedo*.42;
   result=vec4(atmosphere(lit,length(ray),-v),1.);
 }`;
 
@@ -260,6 +291,47 @@ precision highp float;
 in vec2 uv;
 uniform sampler2D scene;
 uniform highp sampler2D zBuffer;
+uniform float time,rainfall;
+uniform bool cockpit;
+float randomCell(vec2 p){
+  vec3 a=fract(p.xyx*vec3(.134,.143,.101));
+  a+=dot(a,a.yzx+31.1);
+  return fract((a.x+a.y)*a.z);
+}
+vec3 rainOverlay(vec3 col,vec2 pixel,float depth){
+  vec2 p=(uv-.5)*vec2(pixel.y/pixel.x,1.);
+  float drops=0.;
+  for(int i=0;i<3;i++){
+    float index=float(i);
+    vec2 q=vec2(p.x+.13*p.y,p.y+time*(1.2+index*.84))*vec2(48.+index*17.,7.+index*2.);
+    float seed=randomCell(floor(q)+index);
+    vec2 sampleAt=fract(q)-.5+.68*(vec2(fract(seed*91.),fract(seed*23.))-.5);
+    drops+=step(.79,seed)*(1.-smoothstep(.007,.066,abs(sampleAt.x)))*
+      (1.-smoothstep(.01,.123,abs(sampleAt.y)))*smoothstep(1.,3.+index*4.,depth);
+  }
+  col+=vec3(.26,.39,.61)*drops;
+  if(!cockpit || depth<.63 || p.y<-.095 || p.y>.425) return col;
+  vec2 q=p*vec2(42.,37.);
+  float seed=randomCell(floor(q));
+  float age=fract(seed*5.+time*(.22+seed*.23));
+  vec2 v=fract(q)-.5+.62*(vec2(fract(seed*17.),fract(seed*9.))-.5);
+  v.y+=.13*age*age;
+  float d=length(v*vec2(1.,.81))/(.06+.112*seed);
+  float phase=fract(time*.64), cycle=sin(3.14159*min(phase/.61,1.));
+  float angle=.025+1.87*cycle*cycle;
+  vec2 arm=p-vec2(-.21,-.118);
+  arm.x-=.565*clamp(floor((arm.x+.16)/.565),0.,1.);
+  float theta=atan(arm.y,arm.x),r=length(arm);
+  float crossTime=.61*asin(sqrt(clamp((theta-.025)/1.87,0.,1.)))/3.14159;
+  float clear=min(fract(phase-crossTime),fract(phase-.61+crossTime));
+  float swept=step(.025,theta)*step(theta,1.895)*step(.03,r)*step(r,.43);
+  float mask=mix(1.,smoothstep(.05,.7,clear),swept)*smoothstep(0.,.09,age)*(1.-smoothstep(.79,1.,age));
+  float water=(1.-smoothstep(.66,1.1,d))*mask;
+  col=mix(col,texture(scene,uv+v*.044).rgb,water*.65);
+  col+=water*(smoothstep(.43,.93,d)*.13+(1.-smoothstep(.015,.067,length(v-vec2(-.025,.044))))*.55);
+  if(abs(theta-angle)*r<.004 && r<.43 && r>.018) col=vec3(.009,.015,.023);
+  return col;
+}
 out vec4 outColor;
 float depth(vec2 at){return .1/(1.0005-texture(zBuffer,at).r);}
 void main(){
@@ -276,6 +348,7 @@ void main(){
     halo+=nearColor*smoothstep(.58,1.,max(max(nearColor.r,nearColor.g),nearColor.b));
   }
   c=c*(1.-ao*.034)+halo*.032;
+  if(rainfall>.5) c=rainOverlay(c,px,z);
   // Cool lower registers, warmer highlights, filmic shoulder.
   c*=mix(vec3(.88,1.02,1.14),vec3(1.13,1.,.91),smoothstep(.03,.69,dot(c,vec3(.299,.587,.114))));
   c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);

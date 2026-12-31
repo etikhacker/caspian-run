@@ -65,6 +65,8 @@ class Check
             Require(r.BaseStream.ReadByte()==-1 && count==24,"mesh pack");
             Console.WriteLine("OK: 49 junctions, 4 bridges, route learning, {0} meshes, {1} vertices",count,vertices);
         }
+        Require(DriveModel.Grip(0,30)==1 && DriveModel.Grip(1,30)<DriveModel.Grip(1,4)
+            && DriveModel.Grip(1,4)<DriveModel.Grip(.4f,4) && DriveModel.Grip(1,-30)==DriveModel.Grip(1,30),"wet traction");
         var d1=new DriveModel();
         var d2=new DriveModel();
         for(int i=0; i<70; ++i)

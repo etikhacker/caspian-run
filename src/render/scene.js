@@ -11,7 +11,9 @@ import {
   postFragment,
 } from './shaders.js';
 import { minus, cross, unit, vehicle, beacon, lamp } from './geometry.js';
-import { waterMesh, launch } from './channel.js';
+import { dashboard, fleetModels, launches } from './night.js';
+import { cityShore, quayDetails, facade, sea as denseSea } from './waterfront.js';
+import { launch } from './channel.js';
 import { Skids } from './skids.js';
 import { harbor } from './port.js';
 import { nodes, position } from '../core/roads.js';
@@ -23,7 +25,7 @@ export function view(eye, target) {
   return [0, 1, 2].flatMap((i) => [right[i], up[i], forward[i]]);
 }
 
-export function createScene(canvas) {
+export function createScene(canvas,models) {
   const gl = canvas.getContext('webgl2', {
     alpha: false,
     antialias: false,
@@ -54,9 +56,11 @@ export function createScene(canvas) {
     post = program(skyVertex, postFragment),
     particles = program(pointVertex, pointFragment);
   const shadow = makeTarget(gl, true),
+    mirror = makeTarget(gl),
     scene = makeTarget(gl),
     normal = normalTexture(gl);
   shadow.allocate(1024, 1024);
+  mirror.allocate(480,270);
   const exhaust = new Exhaust();
   const pointArray = gl.createVertexArray(),
     pointBuffer = gl.createBuffer();
@@ -123,13 +127,18 @@ export function createScene(canvas) {
       } else gl.drawArrays(gl.TRIANGLES, 0, count);
     };
   }
-  const portModel = harbor(),
-    port = upload(portModel),
+  const portModel = harbor({skyline:false});
+  cityShore(portModel);
+  quayDetails(portModel);
+  for(const [name,part] of Object.entries(portModel.buildings)) facade(name,part.mesh);
+  const interior=dashboard(models,upload);
+  const fleet=fleetModels(models,upload);
+  const port = upload(portModel),
     skids = new Skids(),
     rubber = upload(skids),
     buildings = Object.values(portModel.buildings).map(({ mesh, instances }) => upload(mesh, instances)),
     lights = upload(lamp(), portModel.lamps),
-    sea = upload(waterMesh()),
+    sea = upload(denseSea()),
     boat = upload(launch()),
     car = upload(vehicle(false)),
     patrol = upload(vehicle(true)),
@@ -176,6 +185,8 @@ export function createScene(canvas) {
     });
     const end = position(nodes[run.goals[run.score] ?? run.goals.at(-1)]);
     const wide = w / h > 1.08;
+    const driverView=!cover && chase==='cockpit';
+    const boats=launches(time);
     let eye, target, lens;
     if (cover) {
       const a = 0.89 + 0.165 * Math.sin(0.33 * time);
@@ -189,6 +200,11 @@ export function createScene(canvas) {
       lens = wide
         ? [Math.min(1.56, 2.5 / (w / h)), 2.5, 0.395, -0.095]
         : [2.67, (2.67 * w) / h, 0, 0.16];
+    } else if(driverView) {
+      const fx=Math.cos(yaw), fz=Math.sin(yaw);
+      eye=[x-.457*fx+.356*fz,1.375,z-.457*fz-.356*fx];
+      target=[eye[0]+fx,eye[1]-.079,eye[2]+fz];
+      lens=[1.52/Math.max(w/h,.8),1.52,0,0];
     } else if (chase) {
       const fx = Math.cos(p.cameraYaw),
         fz = Math.sin(p.cameraYaw);
@@ -209,9 +225,11 @@ export function createScene(canvas) {
       gl.uniformMatrix3fv(u('camera'), false, cam);
       gl.uniform4fv(u('lens'), lens);
     }
-    function objects(isDepth) {
+    function objects(isDepth,reflection=false) {
       use(isDepth ? depth : solid);
       cameraUniforms();
+      gl.uniform1i(u('reflectPass'),reflection?1:0);
+      gl.uniform1i(u('inCabin'),0);
       gl.uniform1i(u('depthPass'), isDepth ? 1 : 0);
       gl.uniform3fv(u('driver'), carPos);
       gl.uniform1f(u('time'), time);
@@ -223,9 +241,13 @@ export function createScene(canvas) {
         gl.uniform4f(u('sirens'), a[0], a[2], b[0], b[2]);
         texture('shadowMap', 0, shadow.depth);
         texture('asphaltMap', 1, normal);
-        sea();
+        gl.uniform4fv(u('launches[0]'),boats.flat());
+        gl.uniform1f(u('rainfall'),run.wetness);
+        gl.uniform2f(u('viewport'),w,h);
+        texture('puddleMap',2,reflection ? normal : mirror.color);
+        if(!reflection) sea();
       }
-      if (!isDepth) gl.uniform1i(u('cutaway'), !cover ? 1 : 0);
+      if (!isDepth) gl.uniform1i(u('cutaway'), !cover && !reflection && !driverView ? 1 : 0);
       port();
       for (const draw of buildings) draw();
       lights();
@@ -234,13 +256,27 @@ export function createScene(canvas) {
         const heave = .18*Math.sin(phase) + .09*Math.sin(bx*1.27-bz*.52-time*1.72);
         boat([bx, -1.31+heave, bz], yaw, undefined, 0, .045*Math.cos(phase));
       }
-      if (!isDepth && skids.count) rubber();
+      if(!reflection) for(const [bx,bz,dx,dz] of boats) {
+        const phase=bx*.63+bz*.94-time*2.18;
+        const heave=.18*Math.sin(phase)+.09*Math.sin(bx*1.27-bz*.52-time*1.72);
+        boat([bx,-1.31+heave,bz],Math.atan2(dz,dx)-Math.PI/2,undefined,0,.055*Math.cos(phase));
+      }
+      if (!isDepth && !reflection && skids.count) rubber();
       if (!isDepth) gl.uniform1i(u('cutaway'), 0);
       if (!cover) {
         if (!isDepth && run.score < run.goals.length) mark(end, time * 1.9);
         for (const c of units) patrol(position(c), c.heading, c.spin, c.front, c.roll);
       }
-      car(carPos, yaw, p.spin, p.frontAngle, p.lean, p.rearAngle);
+      for(const c of run.fleet) {
+        const pos=position(c);
+        if(Math.hypot(pos[0]-x,pos[2]-z)<90) fleet[c.model](pos,c.heading,[c.roll,c.roll,c.roll,c.roll],c.steer);
+      }
+      if(!driverView || isDepth || reflection) car(carPos, yaw, p.spin, p.frontAngle, p.lean, p.rearAngle);
+      else {
+        gl.uniform1i(u('inCabin'),1);
+        interior(eye,yaw,p,run.speed);
+        gl.uniform1i(u('inCabin'),0);
+      }
     }
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
@@ -248,6 +284,12 @@ export function createScene(canvas) {
     gl.viewport(0, 0, 1024, 1024);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     objects(true);
+    if(run.wetness>.005) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER,mirror.buffer);
+      gl.viewport(0,0,480,270);
+      gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
+      objects(false,true);
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.buffer);
     gl.viewport(0, 0, w, h);
     gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
@@ -272,6 +314,9 @@ export function createScene(canvas) {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     use(post);
+    gl.uniform1f(u('rainfall'),run.rain?1:0);
+    gl.uniform1f(u('time'),time);
+    gl.uniform1i(u('cockpit'),driverView?1:0);
     texture('scene', 0, scene.color);
     texture('zBuffer', 1, scene.depth);
     fullscreen();

@@ -15,8 +15,7 @@ test('connected road graph and exactly four eastbound bridges', () => {
   }
   assert.equal(nodes.filter((n) => n.id % 7 === 4 && n.roads[0]).length, 4);
 });
-test('all five beacons are reachable under live pursuit', () => {
-  const s = create();
+function completeRoute(s) {
   for (let i = 0; i < 10801 && s.status === 'playing'; i++) {
     const path = route(s);
     if (path.length > 1) steer(s, path[0].roads.indexOf(path[1]));
@@ -28,7 +27,20 @@ test('all five beacons are reachable under live pursuit', () => {
   const result = s.elapsed;
   step(s, 30);
   assert.equal(s.elapsed, result);
+}
+test('all five beacons are reachable under live pursuit', () => {
+  completeRoute(create());
 });
+for (const rain of [true, false]) {
+  test(`five guided deliveries in ${rain ? 'rain' : 'dry weather'} with patrols and city traffic`, () => {
+    const s = create(false, { rain, city: true });
+    completeRoute(s);
+    assert.equal(s.fleet.length, 10);
+    assert.equal(s.cops.length, 3);
+    assert.ok(s.hp > 0 && s.time > 0);
+    assert.equal(s.events.filter(event => event === 'drop').length, 5);
+  });
+}
 test('interceptor prediction responds to prior choices and resets per run', () => {
   const s = create();
   step(s);

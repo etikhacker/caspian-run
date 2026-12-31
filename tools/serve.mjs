@@ -7,11 +7,12 @@ const types = {
   '.html': 'text/html',
   '.css': 'text/css',
   '.js': 'text/javascript',
+  '.gz': 'application/octet-stream',
   '.mp3': 'audio/mpeg',
 };
 const port = Number(process.env.PORT || 5173);
 const files =
-  /^\/(index\.html|src\/(?:[a-z]+\/)*[a-z]+\.(?:js|css)|assets\/(?:coupe\.js|nitro\.mp3))$/;
+  /^\/(index\.html|Unity\/Models\/night\.mesh\.gz|src\/(?:[a-z]+\/)*[a-z]+\.(?:js|css)|assets\/(?:coupe\.js|nitro\.mp3))$/;
 createServer(async (req, res) => {
   try {
     if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end();

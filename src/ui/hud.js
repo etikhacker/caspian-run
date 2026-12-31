@@ -38,7 +38,7 @@ export function drawHud(run, chase) {
   $('charge').value = run.charge;
   $('notice').textContent =
     run.noteTime > 0 ? run.notice : run.elapsed < 3 ? 'FOLLOW THE AMBER ROUTE' : '';
-  let command = chase ? 'CHASE' : 'PORT';
+  let command = chase==='cockpit' ? 'COCKPIT' : chase ? 'CHASE' : 'PORT';
   if (path.length > 1) {
     const next = path[0].roads.indexOf(path[1]);
     const arrow = directions[chase ? (next - p.d + 7) % 4 : next];

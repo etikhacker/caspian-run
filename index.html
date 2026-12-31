@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#09111f" />
-    <title>Caspian Run — Caspian Solo</title>
+    <title>Caspian Run v0.7.0 — Caspian Solo</title>
     <link rel="stylesheet" href="./src/ui/game.css" />
   </head>
   <body>
@@ -22,7 +22,7 @@
         <button id="go" disabled>Loading</button>
         <p id="help">
           W / S &middot; Gas / Reverse &nbsp; A / D &middot; Steer &nbsp; Space / B &middot; Handbrake<br />
-          Shift &middot; Boost &nbsp; C &middot; Camera &nbsp; P &middot; Pause
+          Shift &middot; Boost &nbsp; C &middot; Camera &nbsp; V &middot; Rain &nbsp; P &middot; Pause
         </p>
       </section>
       <section id="hud" hidden>
@@ -58,6 +58,7 @@
         </div>
       </section>
       <nav>
+        <button id="rain" aria-pressed="true" title="Toggle rain and tire grip (V)">Rain on</button>
         <button id="cam" hidden>Camera</button><button id="pause" hidden>Pause</button
         ><button id="drive" title="Switch driving mode">Drive: Free</button
         ><button id="sound">Audio on</button>

@@ -1,3 +1,4 @@
+import { cityFleet, advanceFleet, resolveFleet, roadGrip } from './traffic.js';
 import { movePatrol, resolveContacts } from './contact.js';
 import { wheels } from './wheels.js';
 import { follow, pose } from './handling.js';
@@ -16,9 +17,10 @@ const car = (i, d) => ({
   heading: (d * Math.PI) / 2,
 });
 const counts = () => nodes.map(() => [0, 0, 0, 0]);
-function create(free = false) {
+function create(free = false, {rain=false, city=false}={}) {
   return {
     p: car(14, 0),
+    rain, wetness:rain?1:0, fleet:city?cityFleet():[],
     free,
     input: [false, false, false, false],
     vx: 0,
@@ -209,6 +211,9 @@ function tick(s, dt) {
   if (s.status !== 'playing') return;
   s.previous = pose(s);
   s.elapsed += dt;
+  s.wetness=Math.max(0,Math.min(1,s.wetness+(s.rain ? .85 : -.48)*dt));
+  const traction=roadGrip(s.wetness,s.speed/8);
+  if(s.fleet.length) advanceFleet(s,dt);
   s.time = Math.max(0, s.time - dt);
   if (s.time <= 0) {
     s.status = 'lost';
@@ -225,10 +230,10 @@ function tick(s, dt) {
     if (Math.hypot(goal.x - s.p.x, goal.y - s.p.y) < 33) deliver(s);
   } else {
     const requested = s.boost > 0 ? 354 : s.brake ? 0 : 175;
-    const acceleration = s.boost > 0 ? 890 : s.brake ? 365 : 230;
+    const acceleration = traction*(s.boost > 0 ? 890 : s.brake ? 365 : 230);
     s.speed +=
       Math.sign(requested - s.speed) * Math.min(Math.abs(requested - s.speed), acceleration * dt);
-    if (s.arc) s.speed = Math.min(s.speed, Math.max(90, s.arc.radius * 3.2));
+    if (s.arc) s.speed = Math.min(s.speed, Math.max(90, s.arc.radius * 3.2)*Math.sqrt(traction));
     step(s, s.p, s.speed, dt);
     s.yawRate = (s.p.heading - s.previous.heading) / dt;
     const turn = Math.atan2(2.92 * s.yawRate, Math.max(4, s.speed / 8));
@@ -237,11 +242,12 @@ function tick(s, dt) {
   }
   if (s.status === 'playing') {
     for (const [i, c] of s.cops.entries()) {
-      movePatrol(s, c, 102 + s.score * 9 + (i === 1 ? 9 : 0), dt, i);
+      movePatrol(s, c, (102 + s.score * 9 + (i === 1 ? 9 : 0))*Math.sqrt(roadGrip(s.wetness,(c.pace??102)/8)), dt, i);
     }
   } else {
     for (const c of s.cops) c.previous = { x: c.x, y: c.y, heading: c.heading, spin: c.spin, front: c.front, roll: c.roll };
   }
+  if(s.fleet.length) resolveFleet(s);
   const hit = resolveContacts(s);
   if (s.status === 'playing' && hit && s.protect <= 0 && s.boost <= 0) {
     s.hp--;

@@ -51,7 +51,7 @@ public static class CaspianBuild
         QualitySettings.realtimeReflectionProbes = true;
         PlayerSettings.companyName = "Omar Babayev";
         PlayerSettings.productName = "Caspian Run";
-        PlayerSettings.bundleVersion = "0.6.0";
+        PlayerSettings.bundleVersion = "0.7.0";
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.defaultScreenWidth = 1280;
         PlayerSettings.defaultScreenHeight = 720;

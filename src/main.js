@@ -1,4 +1,5 @@
 import { create, steer, boost, tick } from './core/run.js';
+import { loadNightModels } from './render/night.js';
 import { createScene } from './render/scene.js';
 import { drawHud, turnKey } from './ui/hud.js';
 import { Mixer } from './audio/mixer.js';
@@ -7,8 +8,10 @@ const $ = (id) => document.getElementById(id);
 const audio = new Mixer();
 let mode = 'cover',
   free = true,
-  run = create(free),
+  rain = true,
+  run = create(free,{rain,city:true}),
   chase = true,
+  viewMode = 0,
   previous = 0,
   clock = 0,
   render,
@@ -30,7 +33,7 @@ function visibility(playing) {
 }
 function start() {
   if (!render) return;
-  if (mode !== 'pause') run = create(free);
+  if (mode !== 'pause') run = create(free,{rain,city:true});
   previous = performance.now();
   accumulator = 0;
   mode = 'play';
@@ -75,7 +78,8 @@ function turn(d) {
 }
 function camera() {
   if (mode !== 'play') return;
-  chase = !chase;
+  viewMode=(viewMode+1)%3;
+  chase=viewMode!==1;
   run.queued = null;
   run.notice = free
     ? chase
@@ -84,6 +88,7 @@ function camera() {
     : chase
       ? 'CHASE  /  ← → TURN RELATIVE TO CAR'
       : 'PORT  /  FOLLOW MAP DIRECTIONS';
+  if(viewMode===2) run.notice='COCKPIT  /  DRIVER VIEW';
   run.noteTime = 2;
 }
 $('go').onclick = start;
@@ -94,12 +99,21 @@ $('drive').onclick = () => {
     (free
       ? 'W / S &middot; Gas / Reverse &nbsp; A / D &middot; Steer &nbsp; Space / B &middot; Handbrake'
       : 'WASD / Arrows &middot; Queue turn &nbsp; Space / B &middot; Brake') +
-    '<br>Shift &middot; Boost &nbsp; C &middot; Camera &nbsp; P &middot; Pause';
+    '<br>Shift &middot; Boost &nbsp; C &middot; Camera &nbsp; V &middot; Rain &nbsp; P &middot; Pause';
   $('brake').textContent = free ? 'Handbrake' : 'Brake';
   $('drive').blur();
 };
 $('pause').onclick = () => overlay('pause');
 $('cam').onclick = camera;
+function toggleRain(){
+  run.rain=rain=!rain;
+  $('rain').textContent=rain?'Rain on':'Rain off';
+  $('rain').setAttribute('aria-pressed',String(rain));
+  $('rain').blur();
+  run.notice=rain?'WET ROAD  /  REDUCED GRIP':'CLEAR  /  GRIP RETURNING';
+  run.noteTime=2;
+}
+$('rain').onclick=toggleRain;
 $('sound').onclick = () => {
   audio.enabled = !audio.enabled;
   if (!audio.enabled) audio.stop();
@@ -122,7 +136,8 @@ addEventListener('keydown', (e) => {
   const k = e.code;
   if ((k === 'Space' || k === 'Enter') && e.target.tagName === 'BUTTON') return;
   if (k in arrows || k === 'Space') e.preventDefault();
-  if (k === 'KeyP' || k === 'Escape') {
+  if(k==='KeyV') toggleRain();
+  else if (k === 'KeyP' || k === 'Escape') {
     if (mode === 'pause') start();
     else overlay('pause');
   } else if (mode !== 'play') {
@@ -174,10 +189,10 @@ function loop(now) {
     }
     for (const event of run.events.splice(0)) audio.event(event);
     audio.update(run.speed, run.skid);
-    drawHud(run, chase);
+    drawHud(run, viewMode===2?'cockpit':chase);
     if (run.status !== 'playing') overlay(run.status);
   }
-  render(run, clock, mode === 'cover', chase, mode === 'play' ? accumulator * 120 : 1);
+  render(run, clock, mode === 'cover', viewMode===2?'cockpit':chase, mode === 'play' ? accumulator * 120 : 1);
   requestAnimationFrame(loop);
 }
 function fail(error) {
@@ -190,7 +205,7 @@ $('world').addEventListener('webglcontextlost', () =>
   fail(Error('Graphics context lost. Reload the game.')),
 );
 try {
-  render = createScene($('world'));
+  render = createScene($('world'),await loadNightModels());
   $('go').textContent = 'Start run';
   $('go').disabled = false;
   requestAnimationFrame(loop);

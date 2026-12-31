@@ -1,30 +1,30 @@
 # Caspian Run
 
+**[Play Caspian Run v0.7.0 in your browser](https://caspian-run.vercel.app/)** | [GitHub Pages mirror](https://etikhacker.github.io/caspian-run/)
+
 ## Windows download · Unity 6.7 LTS
 
-**[Download Caspian Run v0.6.0 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.6.0/CaspianRun-Unity-Windows-x64.zip)**
+**[Download Caspian Run v0.7.0 for Windows x64 (ZIP)](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/CaspianRun-Unity-Windows-x64.zip)**
 
 Extract the entire ZIP, then run **CaspianRun.exe**. Keep the data folder, Mono runtime and DLLs beside it. Unity Editor is only needed for development. This build is unsigned.
 
-Press **Enter** for the delivery run or **F** for free drive. Use **WASD** to drive, **Space** for the handbrake, **Shift** for nitro and **C** to change cameras. **T** recovers the car. Press **C** twice from the default chase view to sit behind the wheel. Press **V** to toggle rain and wet reflections.
+Press **Enter** for the delivery run or **F** for free drive. Use **WASD** to drive, **Space** for the handbrake, **Shift** for nitro and **C** to change cameras. **T** recovers the car. Press **C** twice from the default chase view to sit behind the wheel. Press **V** to toggle rain, wet reflections and road grip. Expect longer stops and more lateral slip on wet pavement.
 
-The Night Drive update adds ten civilian vehicles and a working dashboard. Preview the [cockpit](https://github.com/etikhacker/caspian-run/releases/download/v0.6.0/Cockpit.png), [rainy streets](https://github.com/etikhacker/caspian-run/releases/download/v0.6.0/Night-Drive.png) and [harbor traffic](https://github.com/etikhacker/caspian-run/releases/download/v0.6.0/Traffic.png).
+Both editions feature ten traffic cars, an animated dashboard, watercraft and rounded patrol turns. The Windows player uses Unity 6 URP. The browser edition uses WebGL 2 with separate controls and physics. Preview the [cockpit](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Cockpit.png), [rainy streets](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Night-Drive.png) and [harbor traffic](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Traffic.png).
 
-[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.6.0)
+[Unity source and build instructions](https://github.com/etikhacker/caspian-run/tree/main/Unity) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.7.0)
 
-## Original web and WebView2 edition
+[Frame times and delivery tests](docs/verification-0.7.0.md) | [Patrol wheel preview](https://github.com/etikhacker/caspian-run/releases/download/v0.7.0/Patrol.png)
 
-**Caspian Solo · Ultimate AI Game Hackathon · 3D prototype v0.4.1**
+## Browser v0.7.0 and archived WebView2 edition
 
-**[Download CaspianRun.exe for Windows x64](https://github.com/etikhacker/caspian-run/releases/download/v0.4.1/CaspianRun.exe)** · [Play in your browser](https://caspian-run.vercel.app/) · [Release notes](https://github.com/etikhacker/caspian-run/releases/tag/v0.4.1)
-
-Double-click `CaspianRun.exe` to play. No Node.js or build steps are needed. Requires Microsoft Edge WebView2 Runtime and WebGL 2. This build is unsigned, so Windows may show a warning.
+The [original v0.4.1 WebView2 release](https://github.com/etikhacker/caspian-run/releases/tag/v0.4.1) is archived. Use the Unity ZIP above for the current Windows version.
 
 Drive a custom orange coupe across a night harbor. Five drops, four bridges, ninety seconds. A pursuit car follows you while an interceptor tries to learn where you will turn.
 
 ![Caspian GT on the bridge, rendered from the game's 3D scene](docs/bridge.jpg)
 
-The game uses a custom JavaScript engine with a WebGL 2 renderer, GLSL shaders and a fixed 120 Hz simulation. The Windows build embeds it in WebView2. Blender is the modeling tool.
+The game uses a custom JavaScript engine with a WebGL 2 renderer, GLSL shaders and a fixed 120 Hz simulation. The optional legacy desktop wrapper embeds the web edition in WebView2. Blender is the modeling tool.
 
 ## Run from source
 
@@ -48,11 +48,12 @@ Hold **W** to reach the first diamond. Follow the amber route on the north-up ra
 | Accelerate / brake and reverse | W / S or up / down |
 | Steer left / right | A / D or left / right |
 | Handbrake drift | Space or B while steering |
-| Switch camera | C or Camera |
+| Chase, overhead and cockpit cameras | C or Camera |
+| Toggle rain and tire grip | V or the rain button |
 | Boost to shove a patrol aside | Shift |
 | Pause or resume | P or Escape |
 
-**Drive: Free** is the default. Steering stays relative to the car in both cameras. For assisted driving, click the drive selector before starting. The coupe will accelerate automatically. Tap a direction before a junction to queue your turn, relative to the car in chase view and to the map overhead. Hold Space or B to brake in assisted mode.
+**Drive: Free** is the default. Steering stays relative to the car in all three cameras. For assisted driving, click the drive selector before starting. The coupe will accelerate automatically. Tap a direction before a junction to queue your turn, relative to the car in chase and cockpit views and to the map overhead. Hold Space or B to brake in assisted mode.
 
 **Drift a corner in Free mode.** Approach at 55-75 km/h. About two car lengths before the intersection, hold W and steer with A or D, then hold Space for about 0.4 seconds. Release Space first, straighten the steering, and countersteer briefly if needed. The orange readout measures the angle between the car and its direction of travel. Applying the handbrake in a straight line locks the rear wheels and stops the car.
 
@@ -83,7 +84,7 @@ OpenAI Codex assisted with game design, programming, Blender scripting and tests
 
 The original Caspian GT is built in Blender. The browser animates its wheels from distance traveled. The harbor has 49 junctions, a container yard, warehouses, a southern business district and four bridges.
 
-- The 15 m channel uses a half-metre grid with three crossing wave trains, analytic normals, moving ripples and shore foam. Small launches follow the swell. The lamp streaks are procedural reflections. Seven octaves of periodic procedural noise produce a tileable normal and height map for wet pavement.
+- The 15 m channel uses a half-metre grid with three crossing wave trains, analytic normals, moving ripples and shore foam. Small launches follow the swell. Water reflects stylized light streaks. Wet streets sample a mirrored scene rendered at reduced resolution. Seven octaves of periodic procedural noise produce a tileable normal and height map for wet pavement.
 - The lighting model uses a metallic-roughness GGX BRDF, analytic environment highlights and a 1024 x 1024 directional shadow map with 3 x 3 PCF.
 - Height fog uses approximate Rayleigh and Mie scattering. The final pass combines depth-based screen-space ambient occlusion, glow, split-tone color grading and a filmic curve.
 - Street lamps share an instanced mesh. A pool of 160 particles handles exhaust, skid smoke and sparks.

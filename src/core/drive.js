@@ -1,3 +1,4 @@
+import { roadGrip } from './traffic.js';
 import { turnCar } from './handling.js';
 import { nodes, SCALE, project } from './roads.js';
 
@@ -19,9 +20,10 @@ export function drive(s, dt, record) {
   const corner = s.brake && (right !== left || s.drifting) && forward > 4;
   const target = corner ? Math.min(1, (forward - 4) / 5) : 0;
   s.slide += (target - s.slide) * -Math.expm1(-dt / (corner ? 0.045 : 0.24));
-  const accel = s.boost > 0 ? 39 : throttle * (braking ? 25 : 14);
+  const traction=roadGrip(s.wetness??0,forward);
+  const accel = traction*(s.boost > 0 ? 39 : throttle * (braking ? 25 : 14));
   if (s.brake) {
-    const loss = corner ? 8.5 : 22;
+    const loss = traction*(corner ? 8.5 : 22);
     forward = Math.sign(forward) * Math.max(0, Math.abs(forward) - loss * dt);
   }
   forward = clamp(forward + (s.brake && !corner ? 0 : accel * dt), -8, 39);
@@ -32,8 +34,8 @@ export function drive(s, dt, record) {
   // Preserve sideways momentum during a slide, recover grip progressively.
   const counter = (Number(right) - Number(left)) * side > 0;
   const grip = 18 - (counter ? 12 : 15.8) * s.slide;
-  side *= Math.exp(-grip * dt);
-  turnCar(s, forward, dt);
+  side *= Math.exp(-grip * traction * dt);
+  turnCar(s, forward, dt, traction);
   // Scrub speed progressively in tight corners so a held turn can follow a narrow street.
   forward *= Math.exp(-(0.135 - 0.107 * s.slide) * s.yawRate ** 2 * dt);
   // Redirect part of the remaining momentum with the front tires. Limit

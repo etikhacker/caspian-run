@@ -106,8 +106,11 @@ namespace Caspian
 
         public void Dispose()
         {
-            mirror.enabled=false;
-            mirror.targetTexture=null;
+            if(mirror)
+            {
+                mirror.enabled=false;
+                mirror.targetTexture=null;
+            }
             Shader.SetGlobalFloat(Wetness,0);
             Shader.SetGlobalTexture(Puddle,null);
             buffer.Release();

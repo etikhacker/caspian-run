@@ -16,7 +16,35 @@ namespace Caspian
         internal int Moving => traffic.Moving;
         internal bool Wet => weather.Ready;
         internal bool DriverView => cockpit.Ready;
-        internal void Rain(bool enabled) { weather.Set(enabled); player.WetRoad=enabled; }
+        internal void Rain(bool enabled)
+        {
+            weather.Set(enabled);
+            player.WetRoad=traffic.WetRoad=enabled;
+            foreach(var patrol in police) patrol.Unit.WetRoad=enabled;
+        }
+        internal Car Patrol => police[0].Unit;
+        internal bool Finished => ended;
+        internal float TimeLeft => remaining;
+        internal int Health => health;
+        internal void TrialCamera(int index) { view=index; }
+        internal bool SpawnsClear { get; private set; }
+        void PatrolAt(int node)
+        {
+            if(police.Count==2)
+            {
+                foreach(int candidate in new[]{node,6,20,27,34,41,48,5,3})
+                {
+                    Vector3 pos=port.Node(candidate);
+                    if(!traffic.Clear(pos) || (player.Body.position-pos).sqrMagnitude<49 ||
+                        police.Exists(p=>(p.Unit.Body.position-pos).sqrMagnitude<36)) continue;
+                    node=candidate;
+                    break;
+                }
+            }
+            var patrol=new Pursuit(port,node);
+            patrol.Unit.WetRoad=player.WetRoad;
+            police.Add(patrol);
+        }
         internal bool BoatsUpright => waterfront.BoatsUpright();
         internal int Preview { get; set; }
         Car player;
@@ -44,7 +72,7 @@ namespace Caspian
             traffic = new Traffic(port);
             cockpit = new Cockpit(port,player);
             weather = new Weather(cam,player.transform);
-            player.WetRoad=true;
+            player.WetRoad=traffic.WetRoad=true;
             marker = port.Spawn("Drop");
             marker.position = port.Node(drops[0]);
             yaw = 90;
@@ -53,6 +81,13 @@ namespace Caspian
 #if UNITY_EDITOR
             testing = UnityEditor.SessionState.GetBool("Caspian.Test",false);
 #endif
+            if(!Application.isEditor && DriveTrial.Requested)
+            {
+                testing=true;
+                Begin(false);
+                gameObject.AddComponent<DriveTrial>().Begin(player,this,port);
+                return;
+            }
             if (testing)
             {
                 Begin(false);
@@ -75,8 +110,9 @@ namespace Caspian
             free = practice;
             marker.gameObject.SetActive(!free);
             if (free) return;
-            police.Add(new Pursuit(port,6));
-            police.Add(new Pursuit(port,34));
+            SpawnsClear=traffic.Clear(port.Node(6)) && traffic.Clear(port.Node(34)) && traffic.Clear(port.Node(14));
+            PatrolAt(6);
+            PatrolAt(34);
         }
 
         void Update()
@@ -140,7 +176,7 @@ namespace Caspian
                 ++score;
                 if (score == drops.Length) { Finish(); return; }
                 marker.position = port.Node(drops[score]);
-                if (score==3) police.Add(new Pursuit(port,13));
+                if (score==3) PatrolAt(13);
             }
             for (int i=0; i<police.Count; ++i)
             {
@@ -165,7 +201,7 @@ namespace Caspian
 
         void UpdateCamera(float dt)
         {
-            bool driver=testing ? Preview==4 : view==2;
+            bool driver=Preview>0 ? Preview==4 : view==2;
             bool leaving=cockpit.Active && !driver;
             cockpit.SetView(cam,driver);
             if(driver) return;
@@ -177,6 +213,12 @@ namespace Caspian
                     var lead=traffic.Lead;
                     cam.transform.position=lead.TransformPoint(2.6f,1.58f,7.4f);
                     cam.transform.LookAt(lead.position+lead.forward*.9f+Vector3.up*1.18f);
+                }
+                if (Preview==7)
+                {
+                    var unit=Patrol.transform;
+                    cam.transform.position=unit.TransformPoint(-4.75f,1.85f,.75f);
+                    cam.transform.LookAt(unit.position+Vector3.up*.8f);
                 }
                 if (Preview==1)
                 {
@@ -223,7 +265,7 @@ namespace Caspian
             Color panel = new Color(.018f,.044f,.078f,.91f);
             RectFill(28,26,366,85,panel);
             Label(48,38,"CASPIAN   /   RUN",18,ice);
-            Label(265,38,weather.Raining ? "V  /  RAIN" : "V  /  CLEAR",16,amber);
+            Label(265,38,weather.Raining ? "V  /  WET" : "V  /  CLEAR",16,amber);
             Label(48,67,free ? "FREE DRIVE" : $"CARGO  {score}/5     {Mathf.CeilToInt(remaining):00}s     HP  {health}",22,Color.white);
             RectFill(w-238,h-137,210,110,panel);
             Label(w-220,h-128,$"{player.Body.linearVelocity.magnitude*3.6f:000} km/h",30,Color.white);

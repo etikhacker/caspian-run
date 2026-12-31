@@ -53,6 +53,12 @@ namespace Caspian
                 (speed > (Boost ? 43 : 35) && pedal > 0)) Motor = 0;
         }
 
+        public static float Grip(float wetness,float speed)
+        {
+            float velocity=Clamp((Math.Abs(speed)-6)/23);
+            return 1-Clamp(wetness)*(.22f+.095f*velocity);
+        }
+
         public float WheelAngle(int side)
         {
             double tan = Math.Tan(Steer * Math.PI / 180);

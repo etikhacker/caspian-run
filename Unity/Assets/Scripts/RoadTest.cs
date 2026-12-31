@@ -45,23 +45,30 @@ namespace Caspian
             float release = car.Drive.Hand;
             // Reset on the original straight after the drift and drive through the first drop.
             car.Recover(start + Vector3.right * 33,Vector3.right);
+            float wetGrip=0;
             car.Pedal = 1;
             for (int tick=0;tick<400 && run.Delivered==0;tick++) yield return new WaitForFixedUpdate();
             car.Pedal=0;
             car.Handbrake=true;
             bool boats=run.BoatsUpright;
             bool wet=run.Wet, cabin=false, dry=false;
-            for(int shot=1;shot<=6;shot++)
+            bool rims=false;
+            for(int shot=1;shot<=7;shot++)
             {
                 run.Preview=shot;
                 if(shot==4) car.Turn=.27f;
                 if(shot==5) car.Turn=0;
-                if(shot==6) run.Rain(false);
-                yield return new WaitForSeconds(.25f);
+                if(shot==6) { wetGrip=car.GetComponentsInChildren<WheelCollider>()[2].sidewaysFriction.stiffness; run.Rain(false); }
+                yield return new WaitForSeconds(shot==6 ? 1f : .25f);
                 yield return new WaitForEndOfFrame();
                 boats &= run.BoatsUpright;
                 if(shot==4) cabin=run.DriverView && Mathf.Abs(car.Drive.Steer)>1;
-                if(shot==6) dry=!run.Wet && !run.DriverView;
+                if(shot==6) dry=!run.Wet && !run.DriverView && car.GetComponentsInChildren<WheelCollider>()[2].sidewaysFriction.stiffness>wetGrip;
+                if(shot==7)
+                {
+                    rims=run.Patrol.WheelPoseValid();
+                    for(int j=0;j<4;j++) rims &= Mathf.Abs(run.Patrol.AxleTravel(j))>180;
+                }
                 var preview=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
                 preview.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
                 preview.Apply();
@@ -70,8 +77,8 @@ namespace Caspian
             }
             run.Preview=0;
             bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset;
-            bool ok = wet && cabin && dry && run.Moving>=7 && boats && rendered && urp && grounded && travel>4 && speed>4 && lockup>.95f && release<.1f && yaw>1 && patrolTravel>4 && run.Delivered==1;
-            Debug.Log($"RoadTest ok={ok} URP={urp} rendered={rendered} grounded={grounded} travel={travel} speed={speed} hand={lockup} yaw={yaw} patrol={patrolTravel} cargo={run.Delivered} boatsUpright={boats} traffic={run.Moving} rain={wet} cockpit={cabin} dry={dry}");
+            bool ok = run.SpawnsClear && rims && wet && cabin && dry && run.Moving>=7 && boats && rendered && urp && grounded && travel>4 && speed>4 && lockup>.95f && release<.1f && yaw>1 && patrolTravel>4 && run.Delivered==1;
+            Debug.Log($"RoadTest ok={ok} URP={urp} rendered={rendered} grounded={grounded} travel={travel} speed={speed} hand={lockup} yaw={yaw} patrol={patrolTravel} cargo={run.Delivered} boatsUpright={boats} traffic={run.Moving} rain={wet} cockpit={cabin} dry={dry} rims={rims} clear={run.SpawnsClear}");
 #if UNITY_EDITOR
             UnityEditor.SessionState.SetBool("Caspian.Pass",ok);
             UnityEditor.EditorApplication.isPlaying = false;

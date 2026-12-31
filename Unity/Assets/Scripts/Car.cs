@@ -19,6 +19,25 @@ namespace Caspian
         AudioSource boost;
         bool boosting;
         int sprayStep;
+        internal float Wetness { get; private set; }
+        readonly float[] roll=new float[4];
+        readonly float[] rollRate=new float[4];
+        public float AxleTravel(int index) => roll[index];
+        public float Steering => tires[2].steerAngle;
+        public bool WheelPoseValid()
+        {
+            for(int i=0;i<4;i++)
+            {
+                var expected=WheelRotation(i);
+                if(Quaternion.Angle(expected,rims[i].rotation)>.5f) return false;
+            }
+            return true;
+        }
+        Quaternion WheelRotation(int i)
+        {
+            float angle=roll[i]+rollRate[i]*Mathf.Clamp(Time.time-Time.fixedTime,0,Time.fixedDeltaTime);
+            return transform.rotation*Quaternion.AngleAxis(tires[i].steerAngle,Vector3.up)*Quaternion.AngleAxis(angle,Vector3.right);
+        }
 
         public static Car Create(Harbor harbor, int node, bool police)
         {
@@ -93,6 +112,8 @@ namespace Caspian
         void FixedUpdate()
         {
             sprayStep=(sprayStep+1)%5;
+            Wetness=Mathf.MoveTowards(Wetness,WetRoad ? 1 : 0,Time.fixedDeltaTime*(WetRoad ? .85f : .48f));
+            float grip=DriveModel.Grip(Wetness,Speed);
             float slip = 0;
             Slide = 0;
             for (int i=0; i<2; ++i)
@@ -113,9 +134,19 @@ namespace Caspian
                 if (w.GetGroundHit(out var contact) && Mathf.Abs(contact.forwardSlip)>.41f && Mathf.Abs(Speed)>4)
                     braking *= .4f;
                 w.brakeTorque = rear ? Mathf.Max(Drive.Hand*3650,braking) : braking;
+                float side=rear ? Mathf.Lerp(1.29f,.38f,Drive.Hand) : 1.24f;
+                float longitudinal=rear ? Mathf.Lerp(1.28f,.58f,Drive.Hand) : 1.28f;
+                w.sidewaysFriction=Curve(.21f,.53f,side*grip);
+                w.forwardFriction=Curve(.34f,.85f,longitudinal*grip);
+                // Integrate each wheel independently. Ground speed anchors the visual
+                // phase at speed, while free spin and rear lock follow the drivetrain.
+                Vector3 track=transform.rotation*Quaternion.AngleAxis(w.steerAngle,Vector3.up)*Vector3.forward;
+                float roadRate=Vector3.Dot(Body.GetPointVelocity(w.transform.position),track)/w.radius*Mathf.Rad2Deg;
+                float measured=w.rpm*6;
+                float rate=w.isGrounded ? Mathf.Lerp(roadRate,measured,.28f) : measured;
+                rollRate[i]=rear ? Mathf.Lerp(rate,measured,Drive.Hand) : rate;
+                roll[i]+=rollRate[i]*Time.fixedDeltaTime;
                 if (!rear) continue;
-                w.sidewaysFriction = Curve(.21f,.53f,Mathf.Lerp(1.29f,.38f,Drive.Hand));
-                w.forwardFriction = Curve(.34f,.85f,Mathf.Lerp(1.28f,.58f,Drive.Hand));
                 if (Police) continue;
                 bool skid = w.isGrounded && Body.linearVelocity.sqrMagnitude>19 &&
                     (Slide>.32f || Drive.Hand>.45f || slip>.52f);
@@ -139,8 +170,8 @@ namespace Caspian
         {
             for (int i=0; i<4; ++i)
             {
-                tires[i].GetWorldPose(out var p, out var q);
-                rims[i].SetPositionAndRotation(p,q);
+                tires[i].GetWorldPose(out var p, out _);
+                rims[i].SetPositionAndRotation(p,WheelRotation(i));
             }
             if (beacon) beacon.color = Mathf.Sin(Time.time*18)>0 ? Color.red : new Color(.04f,.21f,1);
             if (stop) stop.intensity = Drive.Brake>0 || Handbrake ? 7 : .65f;

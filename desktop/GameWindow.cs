@@ -86,7 +86,7 @@ internal sealed class GameWindow : Form
             return;
         }
         string type = file.EndsWith(".js") ? "text/javascript" : file.EndsWith(".css") ? "text/css" :
-            file.EndsWith(".mp3") ? "audio/mpeg" : "text/html";
+            file.EndsWith(".mp3") ? "audio/mpeg" : file.EndsWith(".gz") ? "application/octet-stream" : "text/html";
         args.Response = env.CreateWebResourceResponse(new MemoryStream(Program.Read(key)), 200, "OK",
             "Content-Type: " + type + "\r\nContent-Security-Policy: " + Policy +
             "\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store");

@@ -5,7 +5,8 @@ export const RADIUS = 0.39;
 // so rendering can interpolate across the boundary of a full revolution.
 export function wheels(body, previous, frontAngle = 0, rearAngle = 0, locked = false) {
   const old = previous.spin || [0, 0, 0, 0];
-  const yaw = body.heading - previous.heading;
+  const delta=body.heading-previous.heading;
+  const yaw=Math.atan2(Math.sin(delta),Math.cos(delta));
   const heading = previous.heading + yaw * 0.5;
   const dx = (body.x - previous.x) * SCALE,
     dz = (body.y - previous.y) * SCALE;

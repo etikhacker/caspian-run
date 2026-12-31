@@ -6,7 +6,7 @@ namespace Caspian
     {
         public readonly Car Unit;
         readonly Harbor port;
-        int from, to;
+        int from, to, committed=-1;
         float stalled, reversing, blocked;
         public Pursuit(Harbor map, int start)
         {
@@ -21,34 +21,24 @@ namespace Caspian
             float dt = Time.fixedDeltaTime;
             Vector3 p = Unit.Body.position;
             p.y = 0;
-            int near = port.Nearest(p);
-            if (near!=from && near!=to)
+            var a=port.Node(from);
+            var b=port.Node(to);
+            if(committed<0 && (p-b).sqrMagnitude<17*17)
+                committed=port.Roads.Route(to,from,target);
+            int next=committed>=0 ? committed : port.Roads.Route(to,from,target);
+            Vector3 goal=Cornering.Guide(Unit,a,b,port.Node(next),speed,out float desired,out bool passed);
+            if(passed)
             {
-                from = near;
-                to = port.Roads.Route(from,-1,target);
+                from=to;
+                to=next;
+                committed=-1;
             }
-            var a = port.Node(from);
-            var b = port.Node(to);
-            var fwd = (b-a).normalized;
-            float left = Vector3.Dot(b-p,fwd);
-            int next = port.Roads.Route(to,from,target);
-            var exit = (port.Node(next)-b).normalized;
-            bool bend = Vector3.Dot(exit,fwd) < .9f;
-            float vision = Mathf.Clamp(4+.28f*Unit.Speed,4,8);
-            Vector3 goal = left < vision ? b+exit*(vision-left) : b-fwd*(left-vision);
-            if (left < 1.3f || (left<4 && Vector3.Dot(p-b,exit)>1.25f))
-            {
-                from = to;
-                to = next;
-            }
-            if ((player-p).sqrMagnitude<45) goal = player;
-            Vector3 aim = Unit.transform.InverseTransformDirection(goal-p);
-            float steer = Mathf.Atan2(2*DriveModel.Wheelbase*aim.x,Mathf.Max(1,aim.sqrMagnitude))*Mathf.Rad2Deg;
-            float v = Unit.Speed;
-            float desired = bend ? Mathf.Min(speed,Mathf.Sqrt(35+14*Mathf.Max(0,left-5))) : speed;
-            desired = Mathf.Min(desired,Mathf.Lerp(speed,5,Mathf.Abs(steer)/29));
-            Unit.Turn = Mathf.Clamp(steer*(1+.0048f*v*v)/37,-1,1);
-            Unit.Pedal = Mathf.Clamp((desired-v)*.48f,-1,1);
+            if ((player-p).sqrMagnitude<35 && Vector3.Dot(player-p,Unit.transform.forward)>1.5f)
+                goal=Vector3.Lerp(goal,player,.65f);
+            Vector3 aim=Unit.transform.InverseTransformPoint(goal);
+            float v=Unit.Speed;
+            Unit.Turn=Cornering.Input(Unit,goal);
+            Unit.Pedal=Mathf.Clamp((desired-v)*.56f,-1,1);
             if (Mathf.Abs(v)<1.4f || aim.z < -1)
             {
                 blocked += dt;
@@ -64,6 +54,9 @@ namespace Caspian
             }
             if ((blocked>5 || Unit.transform.up.y<.3f) && (player-a).sqrMagnitude>100)
             {
+                from=port.Nearest(p);
+                to=port.Roads.Route(from,-1,target);
+                committed=-1;
                 Unit.Recover(port.Node(from),port.Node(to)-port.Node(from));
                 blocked = reversing = stalled = 0;
             }

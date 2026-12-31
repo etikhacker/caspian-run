@@ -16,7 +16,13 @@ On first import the editor creates the Forward+ renderer, linear lighting settin
 .\Unity\Builds\Win64\CaspianRun.exe -portSmoke -logFile "$PWD\Unity\Builds\Smoke.log"
 ```
 
-For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.exe'`. Check Windows.log for build errors, Smoke.log for the RoadTest result and Win64/RoadTest.png for the frame. Smoke mode starts a delivery run, accelerates, applies the handbrake in a turn, checks for a visible frame, resets on the approach to the first drop, confirms a moving patrol and a successful delivery, then exits with code 0 on success. Smoke mode also writes Port-1.png (open water), Port-2.png (canal), Port-3.png (street facades), Port-4.png (cockpit), Port-5.png (wet road) and Port-6.png (clear weather) beside the test frame. It checks seven upright boats, civilian traffic movement, the active rain system and reflection target, cockpit steering and the return to clear weather. Run without flags to play.
+For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.exe'`. Check Windows.log for build errors, Smoke.log for the RoadTest result and Win64/RoadTest.png for the frame. Smoke mode starts a delivery run, accelerates, applies the handbrake in a turn, checks for a visible frame, resets on the approach to the first drop, confirms a moving patrol and a successful delivery, then exits with code 0 on success. Smoke mode also writes Port-1.png (open water), Port-2.png (canal), Port-3.png (street facades), Port-4.png (cockpit), Port-5.png (wet road), Port-6.png (clear weather) and Port-7.png (patrol wheels) beside the test frame. It checks seven upright boats, civilian traffic movement, the active rain system and reflection target, cockpit steering and the return to clear weather, initial spawn clearance, patrol wheel rotation and changes to tire grip. Run without flags to play.
+
+## Repeatable driving checks
+
+Launch the Windows player with `-driveTrial -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile drive.log` for one full round. The test driver uses steering and pedal input, with the normal traffic, timer, damage and patrol rules. It exits with code 0 for five deliveries or 1 if the run ends early. Use `-clearTrial` to start on dry pavement. Escape stops the trial.
+
+Replace `-driveTrial` with `-portSoak` for a 600-second real-time test after a five-second warm-up. Every 20 seconds it switches the camera. It restarts the scene after a win or loss. The log reports cumulative Update frame intervals including scene loads. The 1% low is 1000 divided by the mean duration in milliseconds of the slowest 1% of frames. The measurements use CPU-side frame intervals.
 
 ## Controls
 
@@ -27,7 +33,7 @@ For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.
 | Space or B | Rear handbrake. Turn in at speed, release and countersteer |
 | Shift | Boost |
 | C / T | Cycle chase, overhead and cockpit views / recover at the nearest junction |
-| V | Switch rain, road reflections, windscreen effects and tire spray on or off |
+| V | Switch rain, road grip, reflections, windscreen effects and tire spray on or off |
 | P / R / Esc | Pause / restart / exit |
 
 ## Implementation
@@ -36,7 +42,7 @@ For a nonstandard Editor location use `build.ps1 -Editor 'D:\Unity\Editor\Unity.
 - **RoadMap** learns directed junction visits for the current run. **Pursuit** uses a speed-dependent lookahead and brakes before bends. Police share the player's vehicle controller. A third patrol joins after delivery three.
 - **Harbor** loads a compressed binary mesh pack once and shares geometry across instances. Roads and guardrails use simplified box colliders. **Night** configures camera, lights, a single reflection probe, particles, bloom and ACES. **HarborLit** uses vertex material IDs, procedural normals, water displacement and stylized shore reflections. Water has no fluid simulation.
 - **Traffic** runs ten civilian vehicles on three right-hand circuits in both modes. Each uses a kinematic body with a box collider, distance-based steering around corners, rotating wheels and a forward box cast for braking. Civilian vehicles stay on their routes after a collision.
-- **Weather** draws the street reflection into a 512 x 288 render texture before the main view. Turning rain off disables the reflection camera. Rain is cosmetic and leaves tire grip unchanged.
+- **Weather** draws the street reflection into a 512 x 288 render texture before the main view. Turning rain off disables the reflection camera. Tire grip changes progressively over 1.18 seconds when rain starts and recovers over 2.08 seconds after it stops. The player and patrols share the same WheelCollider grip curve. Civilian traffic also slows and brakes earlier.
 - **Cockpit** shows speed, engine revs and steering input on the dashboard. The small console map is decorative. Use the HUD radar for navigation.
 - **Waterfront** moves four launches around the outer piers. Their pitch and roll use the same wave coefficients as the shader. Keep Height and Swell in sync when tuning the sea. The converter in waterfront.mjs adds shoreline geometry, building details and a finer water grid around the docks. The shader adds changing room lights, foam and wakes.
 - The standalone C# checks verify the converter, map connectivity, wheel pivots, learning and drivetrain math. They do not cover the Unity physics solver, visual quality or frame rate.

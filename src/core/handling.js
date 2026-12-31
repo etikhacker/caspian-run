@@ -4,7 +4,7 @@ import { SCALE, cameraClearance } from './roads.js';
 const approach = (a, b, dt, tau) => a + (b - a) * -Math.expm1(-dt / tau);
 const clamp = (x, limit) => Math.max(-limit, Math.min(limit, x));
 
-export function turnCar(s, forward, dt) {
+export function turnCar(s, forward, dt, traction=1) {
   const input = Number(s.input[0]) - Number(s.input[2]);
   const speed = Math.abs(forward);
   // The rack winds up under load, recenters faster and responds to countersteer.
@@ -16,8 +16,8 @@ export function turnCar(s, forward, dt) {
   s.frontAngle = lock * rack;
   // Bicycle-model curvature at low speed, bounded yaw at speed. Reverse changes sign.
   const demand = (forward * Math.tan(s.frontAngle)) / wheelbase;
-  const limit = 2.94 + s.slide * 0.44;
-  s.yawRate = approach(s.yawRate, limit * Math.tanh(demand / limit), dt, s.brake ? 0.054 : 0.033);
+  const limit = traction*(2.94 + s.slide * 0.44);
+  s.yawRate = approach(s.yawRate, limit * Math.tanh(demand / limit), dt, (s.brake ? 0.054 : 0.033)/traction);
   s.p.heading += s.yawRate * dt;
 }
 

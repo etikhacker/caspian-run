@@ -56,7 +56,7 @@ function chase(s, c, k) {
 }
 export { predict, chase };
 
-const radius = 54; // road units, 6.75 metres
+const radius = 58; // road units, 7.25 metres
 const quarter = Math.PI / 2;
 
 // Commit to an exit on approach. The direction is unwrapped so crossing
@@ -67,12 +67,13 @@ export function advancePatrol(s, c, speed, dt, k) {
     if (!c.dest) return;
   }
   const remaining = Math.hypot(c.dest.x - c.x, c.dest.y - c.y);
-  if (c.exit == null && remaining <= 102)
+  if (c.exit == null && remaining <= 126)
     c.exit = chase(s, { node: c.dest, prev: c.node, self: c }, k);
   const turns = c.exit != null && c.exit !== c.d;
   const turnRadius = c.bend?.radius ?? Math.min(radius, remaining);
   const easing = Math.min(1, Math.max(0, (remaining - radius) / 48));
-  const target = turns ? Math.min(speed, 89 + (speed - 89) * easing) : speed;
+  const cornerSpeed=78*Math.sqrt(1-.22*(s.wetness??0));
+  const target = turns ? Math.min(speed, cornerSpeed + (speed - cornerSpeed) * easing) : speed;
   const current = c.pace ?? speed;
   c.pace = current + Math.max(-176 * dt, Math.min(90 * dt, target - current));
   let travel = c.pace * dt;

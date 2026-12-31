@@ -38,7 +38,7 @@ for (const dll of ['Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Win
 for (const notice of ['LICENSE.txt','NOTICE.txt']) args.push('/resource:'+build+'/'+notice+','+notice);
 const modules=readdirSync('src',{recursive:true}).map(f=>f.replaceAll('\\','/'))
   .filter(f=>/^(?:[a-z]+\/)*[a-z]+\.(js|css)$/.test(f)).map(f=>'src/'+f);
-for(const file of ['index.html','assets/coupe.js','assets/nitro.mp3',...modules]){
+for(const file of ['index.html','assets/coupe.js','assets/nitro.mp3','Unity/Models/night.mesh.gz',...modules]){
   args.push('/resource:'+file+',game/'+file);
 }
 const versionInfo=JSON.parse(readFileSync('package.json','utf8')).version;
